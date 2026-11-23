@@ -4243,3 +4243,46 @@ Could not determine dtype for column 7, falling back to string
 [2026-11-20 13:30:26 +0900] [224577] [INFO] Started server process [224577]
 [2026-11-20 13:30:26 +0900] [224577] [INFO] Waiting for application startup.
 [2026-11-20 13:30:26 +0900] [224577] [INFO] Application startup complete.
+[2026-11-20 21:56:25 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-20 21:57:08 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-20 21:57:30 +0900] [224575] [WARNING] Invalid HTTP request received.
+[2026-11-20 21:57:43 +0900] [224575] [WARNING] Invalid HTTP request received.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-11-21 22:53:00 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-21 22:53:15 +0900] [224575] [WARNING] Invalid HTTP request received.
+[2026-11-21 22:53:24 +0900] [224575] [WARNING] Invalid HTTP request received.
+[2026-11-22 13:18:02 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-22 13:18:14 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-22 13:18:23 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-22 13:18:33 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 14:02:05 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 14:02:08 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 14:02:47 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 18:41:15 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 18:41:15 +0900] [224577] [WARNING] Invalid HTTP request received.
+[2026-11-23 23:17:57 +0900] [224529] [INFO] Handling signal: term
+[2026-11-23 23:17:57 +0900] [224577] [INFO] Shutting down
+[2026-11-23 23:17:57 +0900] [224577] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-11-23 23:17:57 +0900] [224575] [INFO] Shutting down
+[2026-11-23 23:17:57 +0900] [224575] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-11-23 23:17:57 +0900] [224577] [INFO] Waiting for application shutdown.
+[2026-11-23 23:17:57 +0900] [224577] [INFO] Application shutdown complete.
+[2026-11-23 23:17:57 +0900] [224577] [INFO] Finished server process [224577]
+[2026-11-23 23:17:57 +0900] [224575] [INFO] Waiting for application shutdown.
+[2026-11-23 23:17:57 +0900] [224529] [ERROR] Worker (pid:224577) was sent SIGTERM!
+[2026-11-23 23:17:57 +0900] [224575] [INFO] Application shutdown complete.
+[2026-11-23 23:17:57 +0900] [224575] [INFO] Finished server process [224575]
+[2026-11-23 23:17:57 +0900] [224529] [ERROR] Worker (pid:224575) was sent SIGTERM!
+[2026-11-23 23:17:57 +0900] [224529] [INFO] Shutting down: Master
+[2026-11-23 23:17:58 +0900] [230587] [INFO] Starting gunicorn 23.0.0
+[2026-11-23 23:17:58 +0900] [230587] [INFO] Listening at: http://0.0.0.0:9900 (230587)
+[2026-11-23 23:17:58 +0900] [230587] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-11-23 23:17:58 +0900] [230633] [INFO] Booting worker with pid: 230633
+[2026-11-23 23:17:58 +0900] [230635] [INFO] Booting worker with pid: 230635
+[2026-11-23 23:17:59 +0900] [230633] [INFO] Started server process [230633]
+[2026-11-23 23:17:59 +0900] [230633] [INFO] Waiting for application startup.
+[2026-11-23 23:17:59 +0900] [230633] [INFO] Application startup complete.
+[2026-11-23 23:17:59 +0900] [230635] [INFO] Started server process [230635]
+[2026-11-23 23:17:59 +0900] [230635] [INFO] Waiting for application startup.
+[2026-11-23 23:17:59 +0900] [230635] [INFO] Application startup complete.

@@ -120,7 +120,7 @@ async def requests_control(request: Request, call_next):
     query = unquote(request.url.query)
     full_path = f"{path}?{query}" if query else path
     full_path_lower = full_path.lower()
-    
+
     method = request.method
     user_agent = request.headers.get("user-agent", "-")
 
@@ -136,7 +136,8 @@ async def requests_control(request: Request, call_next):
 
     if not is_ip_in_networks(client_ip, ADMIN_NETWORKS):
         now = datetime.now().strftime('%Y/%m/%d %H:%M:%S')
-        log_message = f'[{now}] {client_ip} "{method} {full_path}" {status} "{user_agent}"'
+        referer = unquote(request.headers.get("referer") or "-")
+        log_message = f'[{now}] {client_ip} "{method} {full_path}" {status} "{referer}" "{user_agent}"'
         await anyio.to_thread.run_sync(write_log, log_message)
 
     return response
@@ -148,11 +149,11 @@ target_prefixes = ("/data", "/item", "/ms", "/cc", "/sdsd", "/wg")
 async def lowercase_specific_path(request: Request, call_next):
     original_path = request.scope["path"]
     path_lower = original_path.lower()
-    
+
     for prefix in target_prefixes:
         if path_lower == prefix or path_lower.startswith(prefix + "/"):
             request.scope["path"] = prefix + original_path[len(prefix):]
             break
-            
+
     response = await call_next(request)
     return response
