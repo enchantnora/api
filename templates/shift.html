@@ -191,6 +191,7 @@
             const MODAL_SWIPE_THRESHOLD = 30;
             const MODAL_MOVE_THRESHOLD = 10;
             const MODAL_TAP_TIME_THRESHOLD = 300;
+            const OFFSET_HOUR = 8;
     
             const ORDER = ["有", "A2", "A", "B", "C", "2", "3", "1"];
             const KEY_NAMES = {
@@ -249,7 +250,7 @@
                     d.setDate(d.getDate() + dayPlus);
                     return `${d.getHours()}${String(d.getMinutes()).padStart(2, '0')}`;
                 }
-                d.setHours(d.getHours() - 8);
+                d.setHours(d.getHours() - OFFSET_HOUR);
                 d.setDate(d.getDate() + dayPlus);
                 return fmtYMD(d);
             };
