@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>簡易アプリ</title>
+    <meta name="robots" content="none">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#000000">
+    <style type="text/css">
+        /* ベースリセットとApple Watch向けの基本設定 */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            color: #fff;
+            overflow-x: hidden;
+            overflow-y: hidden; /* テンキー操作時の意図しないスクロールを防止 */
+            touch-action: manipulation; /* ダブルタップズーム遅延を防止 */
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            font-size: 10px;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* 画面全体のフレーム（PC等での確認時も縦長比率で見やすく中央配置） */
+        #frame {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #000;
+        }
+
+        /* コンテンツ領域（添付画像の下部ティール系グラデーションを再現） */
+        #content {
+            width: 100%;
+            max-width: 360px; /* 大画面での間延びを防止（Apple Watch実機では100%幅） */
+            height: 100%;
+            max-height: 450px;
+            display: flex;
+            flex-direction: column;
+            padding: 3% 2.5% 2%;
+            background: radial-gradient(ellipse at 50% 105%, rgba(0, 128, 115, 0.55) 0%, rgba(10, 20, 40, 0.35) 45%, #000000 80%);
+        }
+
+        /* 上部：入力ボックスエリア */
+        .input-area {
+            flex: 0 0 auto;
+            margin-bottom: 6%;
+            padding: 0 1%;
+        }
+
+        #display {
+            width: 100%;
+            height: clamp(32px, 11vh, 52px);
+            background-color: #ffffff;
+            color: #000000;
+            border: 3px solid #bdbdbd;
+            border-radius: 2px;
+            padding: 0 8px;
+            font-size: clamp(18px, 6.5vw, 28px);
+            font-weight: 600;
+            text-align: right;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        /* 下部：テンキーグリッドエリア */
+        .keypad {
+            flex: 1 1 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: clamp(4px, 1.8vw, 8px);
+            width: 100%;
+        }
+
+        /* ボタン共通スタイル */
+        .key-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: none;
+            border-radius: clamp(6px, 2.5vw, 12px);
+            background-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            font-size: clamp(20px, 8.5vw, 38px);
+            font-weight: 500;
+            cursor: pointer;
+            padding: 0;
+            margin: 0;
+            transition: background-color 0.08s ease, transform 0.08s ease;
+            touch-action: manipulation;
+        }
+
+        /* タップ時の視覚フィードバック */
+        .key-btn:active,
+        .key-btn.is-active {
+            background-color: rgba(255, 255, 255, 0.45);
+            transform: scale(0.95);
+        }
+
+        /* 小数点ボタン（背景なし） */
+        .key-btn.key-dot {
+            background-color: transparent;
+            font-size: clamp(24px, 10vw, 44px);
+            align-items: flex-end;
+            padding-bottom: 12%;
+        }
+
+        .key-btn.key-dot:active,
+        .key-btn.key-dot.is-active {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* 削除（バックスペース）ボタン（背景なし、赤いSVGアイコン） */
+        .key-btn.key-del {
+            background-color: transparent;
+        }
+
+        .key-btn.key-del:active,
+        .key-btn.key-del.is-active {
+            background-color: rgba(255, 0, 0, 0.15);
+        }
+
+        .key-btn.key-del svg {
+            width: 58%;
+            height: 58%;
+            max-width: 56px;
+            max-height: 44px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="frame">
+        <div id="content">
+            <!-- 上部：入力ボックス（Apple Watchのシステムキーボード起動を防ぐためreadonly） -->
+            <div class="input-area">
+                <input type="text" id="display" readonly aria-label="入力値" value="">
+            </div>
+
+            <!-- 下部：数字テンキー -->
+            <div class="keypad" id="keypad">
+                <button type="button" class="key-btn" data-key="1">1</button>
+                <button type="button" class="key-btn" data-key="2">2</button>
+                <button type="button" class="key-btn" data-key="3">3</button>
+
+                <button type="button" class="key-btn" data-key="4">4</button>
+                <button type="button" class="key-btn" data-key="5">5</button>
+                <button type="button" class="key-btn" data-key="6">6</button>
+
+                <button type="button" class="key-btn" data-key="7">7</button>
+                <button type="button" class="key-btn" data-key="8">8</button>
+                <button type="button" class="key-btn" data-key="9">9</button>
+
+                <button type="button" class="key-btn key-dot" data-key=".">.</button>
+                <button type="button" class="key-btn" data-key="0">0</button>
+                <button type="button" class="key-btn key-del" data-key="DEL" aria-label="1文字削除">
+                    <!-- 添付画像を再現した赤いバックスペースアイコン -->
+                    <svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M22 4 H54 C58.4 4 62 7.6 62 12 V36 C62 40.4 58.4 44 54 44 H22 C19.5 44 17.2 42.9 15.6 41 L3.8 27.2 C2.1 25.3 2.1 22.7 3.8 20.8 L15.6 7 C17.2 5.1 19.5 4 22 4 Z" fill="#ff0000"/>
+                        <path d="M30 16 L46 32 M46 16 L30 32" stroke="#083830" stroke-width="5.5" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const display = document.getElementById('display');
+            const keypad = document.getElementById('keypad');
+
+            // 削除ボタン長押しによる全消去用タイマー
+            let longPressTimer = null;
+            let isLongPressed = false;
+
+            /**
+             * キー入力処理
+             * @param {string} key - 押されたキーの値 ('0'-'9', '.', 'DEL')
+             */
+            const handleKeyInput = (key) => {
+                let current = display.value;
+
+                if (key === 'DEL') {
+                    // 末尾の1文字を削除
+                    display.value = current.slice(0, -1);
+                } else if (key === '.') {
+                    // 小数点は既に含まれている場合は重複入力しない
+                    if (!current.includes('.')) {
+                        display.value = current === '' ? '0.' : current + '.';
+                    }
+                } else {
+                    // 数字の追加
+                    display.value = current + key;
+                }
+            };
+
+            // タッチ／クリックでのボタン操作を処理
+            keypad.addEventListener('click', (e) => {
+                const btn = e.target.closest('.key-btn');
+                if (!btn) return;
+
+                // 長押しで全消去された直後のclickイベントは無視する
+                if (isLongPressed) {
+                    isLongPressed = false;
+                    return;
+                }
+
+                const key = btn.dataset.key;
+                if (key) {
+                    handleKeyInput(key);
+                }
+            });
+
+            // 削除ボタンの長押しで全消去する補助機能
+            const delBtn = keypad.querySelector('.key-del');
+            if (delBtn) {
+                const startLongPress = () => {
+                    isLongPressed = false;
+                    longPressTimer = setTimeout(() => {
+                        display.value = '';
+                        isLongPressed = true;
+                    }, 550);
+                };
+
+                const cancelLongPress = () => {
+                    if (longPressTimer) {
+                        clearTimeout(longPressTimer);
+                        longPressTimer = null;
+                    }
+                };
+
+                delBtn.addEventListener('touchstart', startLongPress, { passive: true });
+                delBtn.addEventListener('touchend', cancelLongPress);
+                delBtn.addEventListener('touchcancel', cancelLongPress);
+                delBtn.addEventListener('mousedown', startLongPress);
+                delBtn.addEventListener('mouseup', cancelLongPress);
+                delBtn.addEventListener('mouseleave', cancelLongPress);
+            }
+        })();
+    </script>
+</body>
+</html>

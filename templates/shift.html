@@ -344,11 +344,12 @@
                 if (t >= 900 && t < 2100) activeShifts['A'] = todayStr;
                 if (t >= 2100 || t < 800) activeShifts['C'] = todayStr;
                 if (t >= 800 && t < 900) activeShifts['C'] = yesterdayStr;
-    
+            
                 if (t >= 1450) activeShifts['2'] = activeShifts['-2'] = todayStr;
+                if (t >= 1450 || t < 250) activeShifts['2+'] = todayStr;
                 if (t >= 2350 || t < 800) activeShifts['3'] = activeShifts['-3'] = todayStr;
                 if (t >= 800 && t < 900) activeShifts['3'] = activeShifts['-3'] = yesterdayStr;
-    
+            
                 if (t >= 800 && t < 1710) activeShifts['1'] = activeShifts['-1'] = todayStr;
                 if (t >= 1150 && t < 2100) activeShifts['A2'] = todayStr;
                 return activeShifts;

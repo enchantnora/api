@@ -837,6 +837,10 @@ async def export_wgt_csv(db: aiosqlite.Connection = Depends(get_db)):
 async def material(request: Request):
     return templates.TemplateResponse(request, 'mat.html')
 
+@app.get('/watch', name="watch")
+async def watch_app(request: Request):
+    return templates.TemplateResponse(request, 'watch.html')
+
 # ------------------------------------
 
 @app.get('/test', name="test")
