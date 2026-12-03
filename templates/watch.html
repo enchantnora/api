@@ -7,22 +7,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#000000">
     <style type="text/css">
+        /* デザイントークン */
+        :root {
+            --color-accent: #00e676;
+            --color-cyan: #4dd0e1;
+            --color-cyan-rgb: 0, 188, 212;
+            --max-app-width: 420px;
+            /* Apple Watchのブラウザ上部バー（アドレスバー・時刻等）の覆い被さり回避用余白 */
+            --top-bar-offset: 45px;
+            --app-height: 100svh;
+            --footer-top: 100svh;
+            --footer-clearance: clamp(5.4rem, 16vh, 6.8rem);
+        }
+
+        /* PC等の大画面プレビュー時は過剰な上部余白を抑える */
+        @media (min-width: 480px) {
+            :root {
+                --top-bar-offset: 8px;
+            }
+        }
+
         /* ベースリセットとApple Watch向けの基本設定 */
         *, *::before, *::after {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
 
-        body, html {
+        html, body {
             padding: 0;
             margin: 0;
             width: 100%;
-            height: 100%;
+            min-height: 100%;
             background-color: #000;
             color: #fff;
+            /* Digital Crown対応のため、基本はドキュメント全体（window）を縦スクロールさせる */
             overflow-x: hidden;
-            overflow-y: hidden; /* テンキー操作時の意図しないスクロールを防止 */
-            touch-action: manipulation; /* ダブルタップズーム遅延を防止 */
+            overflow-y: visible;
+            touch-action: pan-y;
             user-select: none;
             -webkit-touch-callout: none;
             -webkit-user-select: none;
@@ -32,45 +53,87 @@
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif;
         }
 
-        /* 画面全体のフレーム（PC等での確認時も縦長比率で見やすく中央配置） */
-        #frame {
-            width: 100%;
-            height: 100vh;
-            height: 100dvh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background-color: #000;
+        /* Apple Watch等の超狭幅画面向けに基準文字サイズを自動縮小 */
+        @media (max-width: 260px) {
+            html, body {
+                font-size: 8px;
+            }
         }
 
-        /* コンテンツ領域（添付画像の下部ティール系グラデーションを再現） */
-        #content {
-            width: 100%;
-            max-width: 360px; /* 大画面での間延びを防止（Apple Watch実機では100%幅） */
-            height: 100%;
-            max-height: 450px;
-            display: flex;
-            flex-direction: column;
-            padding: 3% 2.5% 2%;
+        /* スクロール不要な固定1画面ビュー（テンキー・計算結果）のみbodyスクロールをロック */
+        body.no-scroll {
+            overflow: hidden !important;
+            touch-action: manipulation;
+        }
+
+        /* 画面下部のティール系グラデーション背景（スクロール時も固定表示） */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
             background: radial-gradient(ellipse at 50% 105%, rgba(0, 128, 115, 0.55) 0%, rgba(10, 20, 40, 0.35) 45%, #000000 80%);
         }
 
-        /* 上部：入力ボックスエリア */
+        /* メインラッパー（Apple Watch実機では100%幅で画面全体を有効活用） */
+        #frame {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        #content {
+            width: 100%;
+            max-width: var(--max-app-width);
+            margin: 0 auto;
+        }
+
+        /* 各ビューの表示切り替え（bodyのdata-viewで一元管理） */
+        .view {
+            display: none;
+            width: 100%;
+        }
+
+        body[data-view="input"] #input-view,
+        body[data-view="result"] #result-view,
+        body[data-view="gouki-list"] #gouki-list-view,
+        body[data-view="gouki-sub"] #gouki-sub-view,
+        body[data-view="gouki-calc"] #gouki-calc-view {
+            display: block;
+        }
+
+        /* 固定1画面ビュー（テンキー画面・計算結果画面：可視高さに追従して見切れ・上ズレを防止） */
+        body[data-view="input"] #input-view,
+        body[data-view="gouki-calc"] #gouki-calc-view {
+            height: 100svh;
+            height: var(--app-height, 100svh);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ============================
+         * 1. テンキー入力画面
+         * ============================ */
+        #input-view {
+            padding: var(--top-bar-offset) 5px max(5px, env(safe-area-inset-bottom));
+        }
+
         .input-area {
             flex: 0 0 auto;
-            margin-bottom: 6%;
-            padding: 0 1%;
+            margin-bottom: clamp(3px, 1.2vh, 7px);
         }
 
         #display {
             width: 100%;
-            height: clamp(32px, 11vh, 52px);
+            height: clamp(2.6rem, 10vh, 4.0rem);
             background-color: #ffffff;
             color: #000000;
-            border: 3px solid #bdbdbd;
-            border-radius: 2px;
-            padding: 0 8px;
-            font-size: clamp(18px, 6.5vw, 28px);
+            border: 2px solid #bdbdbd;
+            border-radius: 3px;
+            padding: 0 6px;
+            font-size: clamp(1.8rem, 7.8vw, 2.6rem);
             font-weight: 600;
             text-align: right;
             outline: none;
@@ -78,27 +141,28 @@
             appearance: none;
         }
 
-        /* 下部：テンキーグリッドエリア */
         .keypad {
             flex: 1 1 auto;
+            min-height: 0;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(4, 1fr);
-            gap: clamp(4px, 1.8vw, 8px);
+            gap: clamp(3px, 1.8vw, 7px);
             width: 100%;
         }
 
-        /* ボタン共通スタイル */
         .key-btn {
             display: flex;
             justify-content: center;
             align-items: center;
+            min-height: 0;
             border: none;
-            border-radius: clamp(6px, 2.5vw, 12px);
+            border-radius: clamp(6px, 2.8vw, 12px);
             background-color: rgba(255, 255, 255, 0.22);
             color: #ffffff;
-            font-size: clamp(20px, 8.5vw, 38px);
+            font-size: clamp(2.2rem, 10.5vw, 3.6rem);
             font-weight: 500;
+            line-height: 1;
             cursor: pointer;
             padding: 0;
             margin: 0;
@@ -106,33 +170,33 @@
             touch-action: manipulation;
         }
 
-        /* タップ時の視覚フィードバック */
-        .key-btn:active,
-        .key-btn.is-active {
+        .key-btn:active {
             background-color: rgba(255, 255, 255, 0.45);
             transform: scale(0.95);
         }
 
-        /* 小数点ボタン（背景なし） */
-        .key-btn.key-dot {
-            background-color: transparent;
-            font-size: clamp(24px, 10vw, 44px);
-            align-items: flex-end;
-            padding-bottom: 12%;
-        }
-
-        .key-btn.key-dot:active,
-        .key-btn.key-dot.is-active {
-            background-color: rgba(255, 255, 255, 0.15);
-        }
-
-        /* 削除（バックスペース）ボタン（背景なし、赤いSVGアイコン） */
+        .key-btn.key-ok,
         .key-btn.key-del {
             background-color: transparent;
         }
 
-        .key-btn.key-del:active,
-        .key-btn.key-del.is-active {
+        .key-btn.key-ok svg,
+        .key-btn.key-del svg {
+            max-height: 44px;
+            display: block;
+        }
+
+        .key-btn.key-ok:active {
+            background-color: rgba(0, 230, 118, 0.15);
+        }
+
+        .key-btn.key-ok svg {
+            width: 56%;
+            height: 56%;
+            max-width: 52px;
+        }
+
+        .key-btn.key-del:active {
             background-color: rgba(255, 0, 0, 0.15);
         }
 
@@ -140,118 +204,840 @@
             width: 58%;
             height: 58%;
             max-width: 56px;
-            max-height: 44px;
+        }
+
+        /* ============================
+         * 2. スクロール共通ヘッダー・領域（Digital Crown対応）
+         * ============================ */
+        .view-header {
+            font-size: clamp(1.25rem, 5.2vw, 1.55rem);
+            line-height: 1.25;
+            padding: 4px 2px 6px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            word-break: break-word;
+        }
+
+        .result-header {
+            color: #aaaaaa;
+        }
+
+        .gouki-header {
+            color: var(--color-cyan);
+            font-weight: 600;
+        }
+
+        /* ============================
+         * 3. 結果表示画面（windowスクロール）
+         * ============================ */
+        #result-view {
+            padding: var(--top-bar-offset) 6px var(--footer-clearance);
+        }
+
+        .result-body {
+            font-size: clamp(1.45rem, 6vw, 1.85rem);
+            line-height: 1.45;
+            color: #ffffff;
+            white-space: normal;
+            word-break: break-word;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .result-body img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .result-body a {
+            color: var(--color-cyan);
+        }
+
+        .result-body p {
+            margin: 0 0 0.55em;
+        }
+
+        /* infoHtml内の .span_data をタップしやすいボタンとして装飾 */
+        .result-body .span_data {
+            display: inline-block;
+            padding: 2px 9px;
+            margin: 2px 1px;
+            border-radius: 8px;
+            background-color: rgba(var(--color-cyan-rgb), 0.28);
+            border: 1px solid rgba(77, 208, 225, 0.72);
+            color: #e0f7fa;
+            font-weight: 600;
+            line-height: 1.3;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: background-color 0.08s ease, transform 0.08s ease;
+            touch-action: manipulation;
+        }
+
+        .result-body .span_data:active {
+            background-color: rgba(var(--color-cyan-rgb), 0.55);
+            transform: scale(0.95);
+        }
+
+        /* memo表示エリア（装飾なしで通常のテキストとして繋げる） */
+        .result-memo {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .result-body.is-message {
+            min-height: calc(100vh - 90px);
+            min-height: calc(100dvh - 90px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #bdbdbd;
+            white-space: pre-wrap;
+        }
+
+        /* ============================
+         * 4. 号機リスト・サブリスト画面（windowスクロール）
+         * ============================ */
+        #gouki-list-view,
+        #gouki-sub-view {
+            padding: var(--top-bar-offset) 6px var(--footer-clearance);
+        }
+
+        .gouki-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .gouki-item-btn {
+            width: 100%;
+            min-height: clamp(3.8rem, 12.5vh, 4.8rem);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 11px;
+            background-color: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            font-size: clamp(1.55rem, 6.6vw, 2.0rem);
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: center;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: background-color 0.08s ease, transform 0.08s ease;
+            touch-action: manipulation;
+        }
+
+        .gouki-item-btn:active {
+            background-color: rgba(var(--color-cyan-rgb), 0.45);
+            transform: scale(0.97);
+        }
+
+        /* ============================
+         * 5. 計算結果画面（1画面固定・中央表示）
+         * ============================ */
+        #gouki-calc-view {
+            padding: var(--top-bar-offset) 6px 0;
+        }
+
+        .gouki-calc-main {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 4px 4px var(--footer-clearance);
+            gap: 6px;
+        }
+
+        .gouki-calc-name {
+            font-size: clamp(1.45rem, 6vw, 1.9rem);
+            color: #bdbdbd;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .gouki-calc-data-name {
+            font-size: clamp(1.6rem, 6.6vw, 2.1rem);
+            color: #ffffff;
+            font-weight: 600;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .gouki-calc-data-name:empty {
+            display: none;
+        }
+
+        .gouki-calc-value {
+            font-size: clamp(2.9rem, 12.5vw, 4.4rem);
+            color: var(--color-accent);
+            font-weight: 700;
+            line-height: 1.15;
+            word-break: break-all;
+        }
+
+        /* ============================
+         * 6. 共通フローティングフッター（本文・リストに重ねて表示）
+         * ============================ */
+        .floating-footer {
+            position: fixed;
+            left: 0;
+            right: 0;
+            /* bottom: 0 だとwatchOSブラウザでスクロール前にはみ出すため、可視領域のtop基準で下端へ配置 */
+            top: var(--footer-top, 100svh);
+            bottom: auto;
+            transform: translateY(-100%);
+            z-index: 50;
+            display: none;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.32) 62%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        body:not([data-view="input"]) .floating-footer {
+            display: block;
+        }
+
+        .floating-footer-inner {
+            width: 100%;
+            max-width: var(--max-app-width);
+            margin: 0 auto;
+            padding: 14px 6px 8px;
+            display: flex;
+            gap: 6px;
+        }
+
+        /* すりガラス調の半透明ピルボタン */
+        .pill-btn {
+            pointer-events: auto;
+            flex: 1 1 0;
+            height: clamp(3.6rem, 12vh, 4.6rem);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-radius: 9999px;
+            background-color: rgba(38, 42, 48, 0.54);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            font-size: clamp(1.35rem, 5.6vw, 1.75rem);
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.1s ease, border-color 0.1s ease, transform 0.1s ease;
+            touch-action: manipulation;
+        }
+
+        .pill-btn:active {
+            background-color: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.45);
+            transform: scale(0.96);
+        }
+
+        /* ビューに応じたフッターボタンの表示制御 */
+        #gouki-reselect-btn {
+            display: none;
+        }
+
+        body[data-view="gouki-sub"] #gouki-reselect-btn,
+        body[data-view="gouki-calc"] #gouki-reselect-btn {
             display: block;
         }
     </style>
 </head>
-<body>
+<body data-view="input" class="no-scroll">
     <div id="frame">
         <div id="content">
-            <!-- 上部：入力ボックス（Apple Watchのシステムキーボード起動を防ぐためreadonly） -->
-            <div class="input-area">
-                <input type="text" id="display" readonly aria-label="入力値" value="">
+            <!-- 1. 入力画面 -->
+            <div class="view" id="input-view">
+                <div class="input-area">
+                    <input type="text" id="display" readonly inputmode="none" autocomplete="off" aria-label="入力ボックス">
+                </div>
+                <div class="keypad" id="keypad">
+                    <button type="button" class="key-btn" data-key="1">1</button>
+                    <button type="button" class="key-btn" data-key="2">2</button>
+                    <button type="button" class="key-btn" data-key="3">3</button>
+
+                    <button type="button" class="key-btn" data-key="4">4</button>
+                    <button type="button" class="key-btn" data-key="5">5</button>
+                    <button type="button" class="key-btn" data-key="6">6</button>
+
+                    <button type="button" class="key-btn" data-key="7">7</button>
+                    <button type="button" class="key-btn" data-key="8">8</button>
+                    <button type="button" class="key-btn" data-key="9">9</button>
+
+                    <!-- 背景なしのレ点アイコン（決定） -->
+                    <button type="button" class="key-btn key-ok" data-key="OK" aria-label="決定">
+                        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                            <path d="M10 25L20 35L38 14" stroke="#00e676" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+
+                    <button type="button" class="key-btn" data-key="0">0</button>
+
+                    <!-- 赤いバックスペースアイコン（削除・長押しで全消去） -->
+                    <button type="button" class="key-btn key-del" data-key="DEL" aria-label="削除">
+                        <svg viewBox="0 0 60 42" fill="none" aria-hidden="true">
+                            <path d="M19 3H51C54.3 3 57 5.7 57 9V33C57 36.3 54.3 39 51 39H19C16.8 39 14.7 37.9 13.4 36.1L4.2 23.3C3.3 21.9 3.3 20.1 4.2 18.7L13.4 5.9C14.7 4.1 16.8 3 19 3Z" fill="#ff0000" />
+                            <path d="M29 14L43 28M43 14L29 28" stroke="#062e2a" stroke-width="5" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- 下部：数字テンキー -->
-            <div class="keypad" id="keypad">
-                <button type="button" class="key-btn" data-key="1">1</button>
-                <button type="button" class="key-btn" data-key="2">2</button>
-                <button type="button" class="key-btn" data-key="3">3</button>
-
-                <button type="button" class="key-btn" data-key="4">4</button>
-                <button type="button" class="key-btn" data-key="5">5</button>
-                <button type="button" class="key-btn" data-key="6">6</button>
-
-                <button type="button" class="key-btn" data-key="7">7</button>
-                <button type="button" class="key-btn" data-key="8">8</button>
-                <button type="button" class="key-btn" data-key="9">9</button>
-
-                <button type="button" class="key-btn key-dot" data-key=".">.</button>
-                <button type="button" class="key-btn" data-key="0">0</button>
-                <button type="button" class="key-btn key-del" data-key="DEL" aria-label="1文字削除">
-                    <!-- 添付画像を再現した赤いバックスペースアイコン -->
-                    <svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M22 4 H54 C58.4 4 62 7.6 62 12 V36 C62 40.4 58.4 44 54 44 H22 C19.5 44 17.2 42.9 15.6 41 L3.8 27.2 C2.1 25.3 2.1 22.7 3.8 20.8 L15.6 7 C17.2 5.1 19.5 4 22 4 Z" fill="#ff0000"/>
-                        <path d="M30 16 L46 32 M46 16 L30 32" stroke="#083830" stroke-width="5.5" stroke-linecap="round"/>
-                    </svg>
-                </button>
+            <!-- 2. 結果表示画面 -->
+            <div class="view" id="result-view">
+                <div class="view-header result-header" id="result-header"></div>
+                <div class="result-body" id="result-body"></div>
             </div>
+
+            <!-- 3. 号機リスト画面 -->
+            <div class="view" id="gouki-list-view">
+                <div class="view-header gouki-header" id="gouki-list-header"></div>
+                <div class="gouki-list" id="gouki-list"></div>
+            </div>
+
+            <!-- 4. サブリスト画面 -->
+            <div class="view" id="gouki-sub-view">
+                <div class="view-header gouki-header" id="gouki-sub-header"></div>
+                <div class="gouki-list" id="gouki-sub-list"></div>
+            </div>
+
+            <!-- 5. 計算結果画面 -->
+            <div class="view" id="gouki-calc-view">
+                <div class="view-header gouki-header" id="gouki-calc-header"></div>
+                <div class="gouki-calc-main">
+                    <div class="gouki-calc-name" id="gouki-calc-name"></div>
+                    <div class="gouki-calc-data-name" id="gouki-calc-data-name"></div>
+                    <div class="gouki-calc-value" id="gouki-calc-value"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 共通フローティングフッター -->
+    <div class="floating-footer" id="floating-footer">
+        <div class="floating-footer-inner">
+            <button type="button" class="pill-btn" id="gouki-reselect-btn">機台一覧</button>
+            <button type="button" class="pill-btn" id="footer-back-btn">戻る</button>
         </div>
     </div>
 
     <script>
         (() => {
-            const display = document.getElementById('display');
-            const keypad = document.getElementById('keypad');
+            'use strict';
 
-            // 削除ボタン長押しによる全消去用タイマー
-            let longPressTimer = null;
-            let isLongPressed = false;
+            /* ============================
+             * 設定・定数
+             * ============================ */
+            const CONFIG = Object.freeze({
+                DB_API: 'https://t-rance.net/db/',
+                MEMO_API: 'https://t-rance.net/memo/',
+                MAX_INPUT_LENGTH: 20,
+                LONG_PRESS_MS: 550,
+                // 号機ごとの基準値リスト
+                GOUKI_LIST: Object.freeze({
+                    '51号機': 30000, '52号機': 10000, '53号機': 30000, '54号機': 10000, '55号機': 3000, '56号機': 4000,
+                    '57号機': 1000,  '58号機': 4000,  '59号機': 4000,  '60号機': 4000,  '61号機': 4000, '62号機': 4000,
+                    '63号機': 4000,  '64号機': 4000,  '65号機': 8000,  '66号機': 8000,  '67号機': 10000, '68号機': 15000,
+                    '69号機': 10000, '70号機': 10000, '71号機': 27000, '72号機': 5000,  '73号機': 2000, '74号機': 5000,
+                    '75号機': 5000,  '乾燥機': 0
+                }),
+                // Valueが0のときに追加表示するサブリスト
+                SUB_LIST: Object.freeze({
+                    '100kg級': 100000,
+                    '75kg級': 75000,
+                    '50kg級': 50000,
+                    '10kg 手混ぜ': 10000,
+                    '1kg 手混ぜ': 1000
+                })
+            });
+
+            /* ============================
+             * DOM参照・フォーマッタ・状態
+             * ============================ */
+            const $ = (id) => document.getElementById(id);
+
+            const el = {
+                root: document.documentElement,
+                body: document.body,
+                display: $('display'),
+                keypad: $('keypad'),
+                resultHeader: $('result-header'),
+                resultBody: $('result-body'),
+                goukiListHeader: $('gouki-list-header'),
+                goukiSubHeader: $('gouki-sub-header'),
+                goukiCalcHeader: $('gouki-calc-header'),
+                goukiList: $('gouki-list'),
+                goukiSubList: $('gouki-sub-list'),
+                goukiCalcName: $('gouki-calc-name'),
+                goukiCalcDataName: $('gouki-calc-data-name'),
+                goukiCalcValue: $('gouki-calc-value'),
+                goukiReselectBtn: $('gouki-reselect-btn'),
+                footerBackBtn: $('footer-back-btn')
+            };
+
+            const numberFormatter = new Intl.NumberFormat('ja-JP');
+
+            const state = {
+                view: 'input',
+                abortController: null,
+                longPressTimer: null,
+                isLongPressed: false,
+                viewportResetTimers: [],
+                resultScrollY: 0,
+                weight: null,
+                quantity: 1,
+                dataName: '',
+                selectedGoukiKey: ''
+            };
+
+            /* ============================
+             * 画面遷移・スクロール・ビューポート制御
+             * ============================ */
 
             /**
-             * キー入力処理
-             * @param {string} key - 押されたキーの値 ('0'-'9', '.', 'DEL')
+             * 実際の可視領域の高さ（visualViewport / innerHeight）をCSS変数へ同期する
              */
-            const handleKeyInput = (key) => {
-                let current = display.value;
+            const syncViewport = () => {
+                const vv = window.visualViewport;
+                const innerH = window.innerHeight || 0;
+                const visibleH = vv ? Math.round(vv.height) : innerH;
+                const appHeight = innerH > 0 ? Math.min(visibleH, innerH) : visibleH;
+                const offsetTop = vv ? Math.round(vv.offsetTop) : 0;
 
-                if (key === 'DEL') {
-                    // 末尾の1文字を削除
-                    display.value = current.slice(0, -1);
-                } else if (key === '.') {
-                    // 小数点は既に含まれている場合は重複入力しない
-                    if (!current.includes('.')) {
-                        display.value = current === '' ? '0.' : current + '.';
-                    }
-                } else {
-                    // 数字の追加
-                    display.value = current + key;
+                if (appHeight > 0) {
+                    el.root.style.setProperty('--app-height', `${appHeight}px`);
+                    el.root.style.setProperty('--footer-top', `${offsetTop + visibleH}px`);
                 }
             };
 
-            // タッチ／クリックでのボタン操作を処理
-            keypad.addEventListener('click', (e) => {
-                const btn = e.target.closest('.key-btn');
-                if (!btn) return;
+            /**
+             * 予約済みのビューポート補正タイマーをすべて解除する
+             */
+            const clearViewportResetTimers = () => {
+                while (state.viewportResetTimers.length > 0) {
+                    clearTimeout(state.viewportResetTimers.pop());
+                }
+            };
 
-                // 長押しで全消去された直後のclickイベントは無視する
-                if (isLongPressed) {
-                    isLongPressed = false;
+            /**
+             * スクロール位置が0からズレている場合のみ強制的に先頭へ戻す
+             */
+            const ensureScrollTop = () => {
+                if (window.scrollY === 0 && el.root.scrollTop === 0 && el.body.scrollTop === 0) return;
+                const hadLock = el.body.classList.contains('no-scroll');
+                if (hadLock) el.body.classList.remove('no-scroll');
+                window.scrollTo(0, 0);
+                el.root.scrollTop = 0;
+                el.body.scrollTop = 0;
+                if (hadLock) el.body.classList.add('no-scroll');
+            };
+
+            /**
+             * 表示ビューを切り替え、スクロール位置をリセットしてからロックを制御する
+             * @param {'input' | 'result' | 'gouki-list' | 'gouki-sub' | 'gouki-calc'} nextView
+             * @param {number} [scrollY=0]
+             */
+            const setView = (nextView, scrollY = 0) => {
+                clearViewportResetTimers();
+                state.view = nextView;
+                const isFixedView = nextView === 'input' || nextView === 'gouki-calc';
+
+                // 先にスクロールロックを解除してからビューを切り替える（watchOS WebKitの上ズレ防止）
+                el.body.classList.remove('no-scroll');
+                el.body.dataset.view = nextView;
+                syncViewport();
+
+                if (isFixedView) {
+                    // 即時・次フレーム・バーアニメーション完了後（150ms/350ms）に先頭位置と高さを再同期
+                    window.scrollTo(0, 0);
+                    el.root.scrollTop = 0;
+                    el.body.scrollTop = 0;
+                    requestAnimationFrame(() => {
+                        if (state.view !== nextView) return;
+                        window.scrollTo(0, 0);
+                        syncViewport();
+                        el.body.classList.add('no-scroll');
+                    });
+                    [150, 350].forEach((delay) => {
+                        const timerId = setTimeout(() => {
+                            if (state.view !== nextView) return;
+                            ensureScrollTop();
+                            syncViewport();
+                        }, delay);
+                        state.viewportResetTimers.push(timerId);
+                    });
+                } else {
+                    requestAnimationFrame(() => {
+                        if (state.view !== nextView) return;
+                        window.scrollTo(0, scrollY);
+                    });
+                }
+            };
+
+            /**
+             * 結果画面にメッセージ（読み込み中やエラー等）を中央表示する
+             * @param {string} message
+             */
+            const setResultMessage = (message) => {
+                el.resultBody.classList.add('is-message');
+                el.resultBody.textContent = message;
+            };
+
+            /**
+             * 取得した商品情報とメモを結果画面へ描画する
+             * @param {string} slug
+             * @param {Object} product
+             * @param {string} memoText
+             */
+            const renderProduct = (slug, product, memoText) => {
+                el.resultHeader.textContent = product.name ? `${slug} ${product.name}` : slug;
+                el.resultBody.classList.remove('is-message');
+                el.resultBody.innerHTML = product.infoHtml || '';
+
+                if (memoText) {
+                    const memoEl = document.createElement('div');
+                    memoEl.className = 'result-memo';
+                    memoEl.textContent = memoText;
+                    el.resultBody.appendChild(memoEl);
+                }
+
+                state.resultScrollY = 0;
+                requestAnimationFrame(() => window.scrollTo(0, 0));
+            };
+
+            /* ============================
+             * API通信
+             * ============================ */
+
+            /**
+             * 進行中のfetchリクエストを中断する
+             */
+            const abortOngoingFetch = () => {
+                if (state.abortController) {
+                    state.abortController.abort();
+                    state.abortController = null;
+                }
+            };
+
+            /**
+             * memo APIのレスポンス文字列から本文を取り出す（空レスポンス対応）
+             * @param {string} raw
+             * @returns {string}
+             */
+            const parseMemo = (raw) => {
+                const trimmed = raw.trim();
+                if (!trimmed) return '';
+                try {
+                    const data = JSON.parse(trimmed);
+                    return typeof data?.memo === 'string' ? data.memo : '';
+                } catch {
+                    return trimmed;
+                }
+            };
+
+            /**
+             * 商品情報(db)とメモ(memo)を並列取得して結果画面に表示する
+             * @param {string} slug
+             */
+            const fetchItem = async (slug) => {
+                if (!slug) return;
+
+                abortOngoingFetch();
+                const controller = new AbortController();
+                state.abortController = controller;
+
+                el.resultHeader.textContent = slug;
+                setResultMessage('読み込み中...');
+                state.resultScrollY = 0;
+                setView('result', 0);
+
+                const encodedSlug = encodeURIComponent(slug);
+                const fetchOpts = { cache: 'no-store', signal: controller.signal };
+
+                try {
+                    const [dbRes, memoRes] = await Promise.all([
+                        fetch(`${CONFIG.DB_API}${encodedSlug}`, fetchOpts),
+                        fetch(`${CONFIG.MEMO_API}${encodedSlug}`, fetchOpts)
+                    ]);
+
+                    if (dbRes.status === 404) {
+                        setResultMessage('データが見つかりませんでした。');
+                        return;
+                    }
+
+                    if (!dbRes.ok) {
+                        throw new Error(`HTTP error: ${dbRes.status}`);
+                    }
+
+                    const [dbData, memoRaw] = await Promise.all([
+                        dbRes.json(),
+                        memoRes.text()
+                    ]);
+
+                    const product = dbData?.product ?? null;
+                    if (!product) {
+                        setResultMessage('データが見つかりませんでした。');
+                        return;
+                    }
+
+                    renderProduct(slug, product, parseMemo(memoRaw));
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    console.error(err);
+                    setResultMessage('通信エラーが発生しました。');
+                } finally {
+                    if (state.abortController === controller) {
+                        state.abortController = null;
+                    }
+                }
+            };
+
+            /* ============================
+             * テンキー操作
+             * ============================ */
+
+            /**
+             * テンキーの各ボタン入力を処理する
+             * @param {string} key
+             */
+            const handleKeyInput = (key) => {
+                if (key === 'DEL') {
+                    el.display.value = el.display.value.slice(0, -1);
                     return;
                 }
 
-                const key = btn.dataset.key;
-                if (key) {
-                    handleKeyInput(key);
+                if (key === 'OK') {
+                    const slug = el.display.value.trim();
+                    if (slug) fetchItem(slug);
+                    return;
                 }
-            });
 
-            // 削除ボタンの長押しで全消去する補助機能
-            const delBtn = keypad.querySelector('.key-del');
-            if (delBtn) {
-                const startLongPress = () => {
-                    isLongPressed = false;
-                    longPressTimer = setTimeout(() => {
-                        display.value = '';
-                        isLongPressed = true;
-                    }, 550);
-                };
+                if (/^[0-9]$/.test(key) && el.display.value.length < CONFIG.MAX_INPUT_LENGTH) {
+                    el.display.value += key;
+                }
+            };
+
+            /**
+             * 削除ボタン長押しによる全消去を設定する（Pointer Eventsでタッチ・マウスを統合）
+             */
+            const setupDelLongPress = () => {
+                const delBtn = el.keypad.querySelector('.key-del');
+                if (!delBtn) return;
 
                 const cancelLongPress = () => {
-                    if (longPressTimer) {
-                        clearTimeout(longPressTimer);
-                        longPressTimer = null;
+                    if (state.longPressTimer !== null) {
+                        clearTimeout(state.longPressTimer);
+                        state.longPressTimer = null;
                     }
                 };
 
-                delBtn.addEventListener('touchstart', startLongPress, { passive: true });
-                delBtn.addEventListener('touchend', cancelLongPress);
-                delBtn.addEventListener('touchcancel', cancelLongPress);
-                delBtn.addEventListener('mousedown', startLongPress);
-                delBtn.addEventListener('mouseup', cancelLongPress);
-                delBtn.addEventListener('mouseleave', cancelLongPress);
-            }
+                delBtn.addEventListener('pointerdown', () => {
+                    cancelLongPress();
+                    state.isLongPressed = false;
+                    state.longPressTimer = setTimeout(() => {
+                        el.display.value = '';
+                        state.isLongPressed = true;
+                        state.longPressTimer = null;
+                    }, CONFIG.LONG_PRESS_MS);
+                });
+
+                delBtn.addEventListener('pointerup', cancelLongPress);
+                delBtn.addEventListener('pointercancel', cancelLongPress);
+                delBtn.addEventListener('pointerleave', cancelLongPress);
+            };
+
+            /* ============================
+             * 号機選択・計算ビュー
+             * ============================ */
+
+            /**
+             * 定義マップから選択ボタンリストを一括生成する
+             * @param {HTMLElement} container
+             * @param {Record<string, number>} map
+             * @param {string} dataKey
+             */
+            const renderButtonList = (container, map, dataKey) => {
+                const fragment = document.createDocumentFragment();
+                for (const key of Object.keys(map)) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'gouki-item-btn';
+                    btn.dataset[dataKey] = key;
+                    btn.textContent = key;
+                    fragment.appendChild(btn);
+                }
+                container.appendChild(fragment);
+            };
+
+            /**
+             * 号機関連ビューのヘッダーテキストを一括更新する
+             * @param {string} text
+             */
+            const setGoukiHeaderText = (text) => {
+                el.goukiListHeader.textContent = text;
+                el.goukiSubHeader.textContent = text;
+                el.goukiCalcHeader.textContent = text;
+            };
+
+            /**
+             * 計算用の一時状態をリセットする
+             */
+            const resetGoukiState = () => {
+                state.weight = null;
+                state.quantity = 1;
+                state.dataName = '';
+                state.selectedGoukiKey = '';
+            };
+
+            /**
+             * 号機選択画面を開く（現在の結果画面スクロール位置を保存）
+             * @param {string} label
+             * @param {number} weight
+             * @param {number} quantity
+             * @param {string} dataName
+             */
+            const openGoukiList = (label, weight, quantity, dataName) => {
+                state.resultScrollY = window.scrollY;
+                state.weight = weight;
+                state.quantity = quantity;
+                state.dataName = dataName;
+                state.selectedGoukiKey = '';
+                setGoukiHeaderText(`${label} 総重量(${weight}) 取数(${quantity})`);
+                setView('gouki-list', 0);
+            };
+
+            /**
+             * (Value / data-weight) * data-quantity の小数点以下を切り捨てて表示する
+             * @param {string} displayName
+             * @param {number} value
+             */
+            const showGoukiCalcResult = (displayName, value) => {
+                el.goukiCalcName.textContent = displayName;
+                el.goukiCalcDataName.textContent = state.dataName;
+
+                const isValid =
+                    typeof value === 'number' &&
+                    Number.isFinite(state.weight) &&
+                    state.weight !== 0 &&
+                    Number.isFinite(state.quantity);
+
+                if (!isValid) {
+                    el.goukiCalcValue.textContent = '計算不可';
+                } else {
+                    const floored = Math.floor((value / state.weight) * state.quantity);
+                    el.goukiCalcValue.textContent = `${numberFormatter.format(floored)}個`;
+                }
+
+                setView('gouki-calc');
+            };
+
+            /**
+             * 共通フッターの「戻る」ボタン処理
+             */
+            const handleFooterBack = () => {
+                if (state.view === 'result') {
+                    // 結果画面から入力画面へ戻る（通信中断・入力クリア）
+                    abortOngoingFetch();
+                    resetGoukiState();
+                    el.display.value = '';
+                    state.resultScrollY = 0;
+                    setView('input');
+                    return;
+                }
+
+                // 号機リスト・サブリスト・計算結果から結果画面へ戻る（元のスクロール位置を復元）
+                resetGoukiState();
+                setView('result', state.resultScrollY);
+            };
+
+            /* ============================
+             * イベント登録・初期化
+             * ============================ */
+            const bindEvents = () => {
+                // テンキー入力
+                el.keypad.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.key-btn');
+                    if (!btn) return;
+
+                    const key = btn.dataset.key;
+                    if (!key) return;
+
+                    // 削除ボタン長押し直後のclickイベントのみ無視する
+                    if (key === 'DEL' && state.isLongPressed) {
+                        state.isLongPressed = false;
+                        return;
+                    }
+
+                    handleKeyInput(key);
+                });
+
+                setupDelLongPress();
+
+                // infoHtml内の .span_data タップで号機リストを開く
+                el.resultBody.addEventListener('click', (e) => {
+                    const target = e.target.closest('.span_data');
+                    if (!target) return;
+
+                    const weight = parseFloat(target.dataset.weight);
+                    const rawQuantity = parseFloat(target.dataset.quantity);
+                    const quantity = Number.isFinite(rawQuantity) ? rawQuantity : 1;
+                    const label = target.textContent.trim() || 'データ';
+                    const dataName = (target.dataset.name || '').trim();
+                    openGoukiList(label, weight, quantity, dataName);
+                });
+
+                // 号機リスト選択（Valueが0ならサブリストへ、それ以外は計算結果へ）
+                el.goukiList.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.gouki-item-btn');
+                    const key = btn?.dataset.gouki;
+                    if (!key || !Object.hasOwn(CONFIG.GOUKI_LIST, key)) return;
+
+                    const value = CONFIG.GOUKI_LIST[key];
+                    if (value === 0) {
+                        state.selectedGoukiKey = key;
+                        setView('gouki-sub', 0);
+                    } else {
+                        showGoukiCalcResult(key, value);
+                    }
+                });
+
+                // サブリスト選択
+                el.goukiSubList.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.gouki-item-btn');
+                    const subKey = btn?.dataset.subGouki;
+                    if (!subKey || !Object.hasOwn(CONFIG.SUB_LIST, subKey)) return;
+
+                    const displayName = state.selectedGoukiKey ? `${state.selectedGoukiKey} / ${subKey}` : subKey;
+                    showGoukiCalcResult(displayName, CONFIG.SUB_LIST[subKey]);
+                });
+
+                // 共通フッター操作
+                el.goukiReselectBtn.addEventListener('click', () => {
+                    state.selectedGoukiKey = '';
+                    setView('gouki-list', 0);
+                });
+                el.footerBackBtn.addEventListener('click', handleFooterBack);
+
+                // アドレスバー伸縮等による可視高さ変化をリアルタイム追従
+                window.addEventListener('resize', syncViewport, { passive: true });
+                window.addEventListener('orientationchange', syncViewport, { passive: true });
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', syncViewport, { passive: true });
+                    window.visualViewport.addEventListener('scroll', syncViewport, { passive: true });
+                }
+            };
+
+            const init = () => {
+                syncViewport();
+                renderButtonList(el.goukiList, CONFIG.GOUKI_LIST, 'gouki');
+                renderButtonList(el.goukiSubList, CONFIG.SUB_LIST, 'subGouki');
+                bindEvents();
+            };
+
+            init();
         })();
     </script>
 </body>

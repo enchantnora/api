@@ -719,7 +719,7 @@ async def read_item_combined(slug: str | None = None, q: str | None = None, db: 
                 rows = await cursor.fetchall()
 
             if not rows:
-                return {"slug": safe_slug, "q": safe_q, "status": status, "result": "見つかりませんでした。"}
+                return {"slug": safe_slug, "q": safe_q, "status": 0, "result": "見つかりませんでした。"}
 
             target_slug = rows[0]["slug"] if "slug" in rows[0].keys() else slug
             async with db.execute("SELECT memo FROM memo WHERE slug = ?", (target_slug,)) as cursor:

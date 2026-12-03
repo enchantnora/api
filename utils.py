@@ -257,7 +257,7 @@ def generate_product_block(item: dict, is_html: bool = False) -> str:
             if is_html:
                 gw_num = val.replace('ｇ', '')
                 spawn = get_val(item, 'spawn')
-                gw_display += f'<span class="span_data" data-weight="{gw_num}" data-quantity="{spawn}">原料調整</span>'
+                gw_display += f'<span class="span_data" data-name="{name}" data-weight="{gw_num}" data-quantity="{spawn}">原料調整</span>'
             parts.append(gw_display)
 
         elif key == "etc":
