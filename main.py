@@ -257,25 +257,41 @@ async def read_data_slug(request: Request, slug: str, db: aiosqlite.Connection =
     try:
         async with db.execute("SELECT * FROM product WHERE slug = ?", (slug,)) as cursor:
             rows = await cursor.fetchall()
-            
+
+        target_slug = slug
         if not rows:
-            raise HTTPException(status_code=404, detail="Product not found")
-            
-        results = [dict(row) for row in rows]
-        
+            async with db.execute(
+                "SELECT * FROM product WHERE code LIKE ? ORDER BY rowid ASC LIMIT 1",
+                (slug,)
+            ) as cursor:
+                row = await cursor.fetchone()
+
+            if not row:
+                raise HTTPException(status_code=404, detail="Product not found")
+
+            row_dict = dict(row)
+            found_slug = row_dict.get("slug")
+            if found_slug is None or str(found_slug).strip() == "":
+                raise HTTPException(status_code=404, detail="Product not found")
+
+            target_slug = str(found_slug)
+            results = [row_dict]
+        else:
+            results = [dict(row) for row in rows]
+
         names = list(dict.fromkeys([str(r.get("name", "")) for r in results if r.get("name")]))
         joined_names = " / ".join(names)
 
         info_html = "".join(generate_product_block(r, is_html=True) for r in results)
-        
+
         product_data = {
-            "slug": slug,
+            "slug": target_slug,
             "name": joined_names,
             "count": len(results),
             "infoHtml": info_html,
             "items": results
         }
-            
+
         return {"product": product_data}
     except aiosqlite.Error as e:
         raise HTTPException(status_code=500, detail=str(e))

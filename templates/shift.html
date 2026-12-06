@@ -193,12 +193,31 @@
             const MODAL_TAP_TIME_THRESHOLD = 300;
             const OFFSET_HOUR = 8;
     
-            const ORDER = ["有", "A2", "A", "B", "C", "2", "2+", "3", "1"];
+            const ORDER = ["有", "A2", "A", "B", "C", "2", "2+", "2++", "3+", "3", "1"];
             const KEY_NAMES = {
                 "A": "A勤務", "A2": "A2", "B": "B勤務", "C": "C勤務",
-                "1": "早番", "2": "中番", "3": "夜勤", "2+": "中番+残業", "-1": "早番応援", "-2": "中番応援", "-3": "夜勤応援",
+                "1": "早番", "2": "中番", "3": "夜勤", "2+": "中番+2h", "2++": "中番+3h", "3+": "2h+夜勤",
+                "S1": "早番応援", "S2": "中番応援", "S3": "夜勤応援",
             };
-    
+            
+            function shiftWork(t, todayStr, yesterdayStr) {
+              const shifts = {};
+              const add = (date, ...names) => names.forEach(n => shifts[n] = date);
+
+              if (t >= 800 && t < 900) add(yesterdayStr, 'C', '3', '3+', 'S3');
+
+              if (t >= 2100 || t < 800)  add(todayStr, 'C');
+              if (t >= 2150 || t < 800)  add(todayStr, '3+');
+              if (t >= 2350 || t < 800)  add(todayStr, '3', 'S3');
+              if (t >= 900 && t < 2100)  add(todayStr, 'A');
+              if (t >= 1150 && t < 2100) add(todayStr, 'A2');
+              if (t >= 800 && t < 1710)  add(todayStr, '1', 'S1');
+              if (t >= 1450)             add(todayStr, '2', 'S2');
+              if (t >= 1450 || t < 200)  add(todayStr, '2+');
+              if (t >= 1450 || t < 300)  add(todayStr, '2++');
+            
+              return shifts;
+            }
             let lastViewTime = Date.now();
             let G_current = 0;
             let modalOpenTime = 0;
@@ -338,23 +357,7 @@
                     }, 500);
                 }, 1500);
             };
-    
-            function shiftWork(t, todayStr, yesterdayStr) {
-                const activeShifts = {};
-                if (t >= 900 && t < 2100) activeShifts['A'] = todayStr;
-                if (t >= 2100 || t < 800) activeShifts['C'] = todayStr;
-                if (t >= 800 && t < 900) activeShifts['C'] = yesterdayStr;
-            
-                if (t >= 1450) activeShifts['2'] = activeShifts['-2'] = todayStr;
-                if (t >= 1450 || t < 250) activeShifts['2+'] = todayStr;
-                if (t >= 2350 || t < 800) activeShifts['3'] = activeShifts['-3'] = todayStr;
-                if (t >= 800 && t < 900) activeShifts['3'] = activeShifts['-3'] = yesterdayStr;
-            
-                if (t >= 800 && t < 1710) activeShifts['1'] = activeShifts['-1'] = todayStr;
-                if (t >= 1150 && t < 2100) activeShifts['A2'] = todayStr;
-                return activeShifts;
-            }
-    
+
             function prefetchSurroundingDays(center) {
                 for (let i = center - STOCK_DAYS; i <= center + STOCK_DAYS; i++) {
                     if (i !== center) {
@@ -428,13 +431,15 @@
                 for (const key of displayKeys) {
                     const isNamed = key in KEY_NAMES;
                     const displayKey = isNamed ? KEY_NAMES[key] : key;
-                    const mark = isNamed ? "■■■" : "□□□";
-    
+                    const markChar = isNamed ? "■" : "□";
+                    const markCount = displayKey.length >= 6 ? 1 : displayKey.length >= 4 ? 2 : 3;
+                    const mark = markChar.repeat(markCount);
+                
                     const groupDiv = document.createElement('div');
                     groupDiv.className = (activeShifts[key] === dataDateStr) ? "group pickup" : "group";
                     groupDiv.appendChild(document.createTextNode(`${mark}[ ${displayKey} ]${mark}`));
                     groupDiv.appendChild(document.createElement('br'));
-    
+                
                     if (Array.isArray(data[key])) {
                         for (const member of data[key]) {
                             groupDiv.appendChild(document.createTextNode(' '));
