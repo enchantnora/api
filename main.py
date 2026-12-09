@@ -188,21 +188,96 @@ async def index(request: Request, db: aiosqlite.Connection = Depends(get_db)):
 
 # ------------------------------------
 
-def build_search_query(keys: list[str], base_query: str, q: str, normalized_q: str = '') -> tuple[str, list]:
-    raw_keys = [k for k in re.split(r'[\s./／]+', q) if k]
-    kw_conditions = " AND ".join(["(keyword LIKE ? OR name LIKE ? OR code LIKE ?)"] * len(raw_keys)) if raw_keys else "0"
-    kw_params = [p for k in raw_keys for p in (f"%{k}%", f"%{k}%", f"%{k}%")]
+RAW_KEY_SPLIT_PATTERN = re.compile(r'[\s./／]+')
 
-    if not keys:
-        return f"{base_query} WHERE {kw_conditions}", kw_params
-    
-    conds_list = ["(keyword LIKE ? OR name LIKE ? OR code LIKE ?)"] * len(keys)
-    params = [p for k in keys for p in (f"%{k}%", f"%{k}%", f"%{k}%")]
-    conds = " AND ".join(conds_list)
-    
-    query = f"{base_query} WHERE ({conds}) OR ({kw_conditions})"
-    params.extend(kw_params)
-    return query, params
+SEARCH_SYMBOL_GROUPS = (
+    (('#', '＃', 'シャープ', 'しゃーぷ'), '#', ('#', '＃'), ('しゃーぷ', 'シャープ', 'shaapu', 'syaapu', 'shapu', 'syapu')),
+    (('φ', 'Φ', 'ϕ'), 'φ', ('φ', 'Φ', 'ϕ'), ()),
+    (('(', '（'), '(', ('(', '（'), ()),
+    ((')', '）'), ')', (')', '）'), ()),
+    (('・', '･', '•'), '・', ('・', '･', '•'), ()),
+    (('&', '＆'), '&', ('&', '＆'), ()),
+)
+
+
+def _wrap_sql_replace(col: str, replacements: list[tuple[str, str]]) -> str:
+    expr = col
+    for old, new in replacements:
+        expr = f"REPLACE({expr}, '{old}', '{new}')"
+    return expr
+
+
+def _build_symbol_transforms(q: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]], dict[int, str]]:
+    col_replacements: list[tuple[str, str]] = []
+    kw_replacements: list[tuple[str, str]] = []
+    query_trans_map: dict[int, str] = {}
+
+    for detect_tokens, canonical, variants, extra_kw_strip in SEARCH_SYMBOL_GROUPS:
+        if any(tok in q for tok in detect_tokens):
+            for ch in variants:
+                if ch != canonical:
+                    col_replacements.append((ch, canonical))
+                    kw_replacements.append((ch, canonical))
+                    query_trans_map[ord(ch)] = canonical
+        else:
+            for ch in variants:
+                col_replacements.append((ch, ''))
+                kw_replacements.append((ch, ''))
+            for tok in extra_kw_strip:
+                kw_replacements.append((tok, ''))
+
+    return col_replacements, kw_replacements, query_trans_map
+
+
+def _build_like_clause(
+    terms: list[str],
+    kw_col: str = 'keyword',
+    name_col: str = 'name',
+    code_col: str = 'code',
+) -> tuple[str, list[str]]:
+    if not terms:
+        return "", []
+    cond = f"({kw_col} LIKE ? OR {name_col} LIKE ? OR {code_col} LIKE ?)"
+    clause = " AND ".join([cond] * len(terms))
+    params = [p for t in terms for p in (f"%{t}%", f"%{t}%", f"%{t}%")]
+    return clause, params
+
+
+def build_search_query(keys: list[str], base_query: str, q: str, normalized_q: str = '') -> tuple[str, list]:
+    raw_keys = [k for k in RAW_KEY_SPLIT_PATTERN.split(q) if k]
+    if not keys and not raw_keys:
+        return f"{base_query} WHERE 0", []
+
+    col_replacements, kw_replacements, query_trans_map = _build_symbol_transforms(q)
+    kw_expr = _wrap_sql_replace('keyword', kw_replacements)
+    name_expr = _wrap_sql_replace('name', col_replacements)
+    code_expr = _wrap_sql_replace('code', col_replacements)
+
+    norm_raw_keys = [k.translate(query_trans_map) for k in raw_keys] if query_trans_map else raw_keys
+
+    clauses: list[str] = []
+    params: list[str] = []
+    seen: set[tuple[tuple[str, ...], tuple[str, str, str]]] = set()
+
+    for terms, cols in (
+        (keys, ('keyword', 'name', 'code')),
+        (raw_keys, ('keyword', 'name', 'code')),
+        (keys, (kw_expr, name_expr, code_expr)),
+        (norm_raw_keys, (kw_expr, name_expr, code_expr)),
+    ):
+        if not terms:
+            continue
+        cache_key = (tuple(terms), cols)
+        if cache_key in seen:
+            continue
+        seen.add(cache_key)
+        clause, clause_params = _build_like_clause(terms, *cols)
+        if clause:
+            clauses.append(f"({clause})")
+            params.extend(clause_params)
+
+    where_clause = " OR ".join(clauses) if clauses else "0"
+    return f"{base_query} WHERE {where_clause}", params
 
 @app.get("/search/", name="search")
 async def search_products(q: str = '', db: aiosqlite.Connection = Depends(get_db)):
