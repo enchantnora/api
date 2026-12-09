@@ -6930,3 +6930,67 @@ Could not determine dtype for column 7, falling back to string
 [2026-12-07 01:18:03 +0900] [255833] [INFO] Started server process [255833]
 [2026-12-07 01:18:03 +0900] [255833] [INFO] Waiting for application startup.
 [2026-12-07 01:18:03 +0900] [255833] [INFO] Application startup complete.
+[2026-12-07 11:09:18 +0900] [255833] [WARNING] Invalid HTTP request received.
+[2026-12-07 11:09:18 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-07 22:47:21 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-07 22:47:25 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-07 22:47:45 +0900] [255833] [WARNING] Invalid HTTP request received.
+[2026-12-08 23:49:31 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-08 23:49:40 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-08 23:50:31 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-09 18:09:44 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-09 18:09:57 +0900] [255833] [WARNING] Invalid HTTP request received.
+[2026-12-09 18:10:02 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-09 18:10:11 +0900] [255831] [WARNING] Invalid HTTP request received.
+[2026-12-09 18:58:36 +0900] [255785] [INFO] Handling signal: term
+[2026-12-09 18:58:36 +0900] [255833] [INFO] Shutting down
+[2026-12-09 18:58:36 +0900] [255833] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-09 18:58:36 +0900] [255831] [INFO] Shutting down
+[2026-12-09 18:58:36 +0900] [255831] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-09 18:58:36 +0900] [255833] [INFO] Waiting for application shutdown.
+[2026-12-09 18:58:36 +0900] [255833] [INFO] Application shutdown complete.
+[2026-12-09 18:58:36 +0900] [255833] [INFO] Finished server process [255833]
+[2026-12-09 18:58:36 +0900] [255785] [ERROR] Worker (pid:255833) was sent SIGTERM!
+[2026-12-09 18:58:36 +0900] [255831] [INFO] Waiting for application shutdown.
+[2026-12-09 18:58:36 +0900] [255831] [INFO] Application shutdown complete.
+[2026-12-09 18:58:36 +0900] [255831] [INFO] Finished server process [255831]
+[2026-12-09 18:58:36 +0900] [255785] [ERROR] Worker (pid:255831) was sent SIGTERM!
+[2026-12-09 18:58:36 +0900] [255785] [INFO] Shutting down: Master
+[2026-12-09 18:58:36 +0900] [260847] [INFO] Starting gunicorn 23.0.0
+[2026-12-09 18:58:36 +0900] [260847] [INFO] Listening at: http://0.0.0.0:9900 (260847)
+[2026-12-09 18:58:36 +0900] [260847] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-12-09 18:58:36 +0900] [260893] [INFO] Booting worker with pid: 260893
+[2026-12-09 18:58:36 +0900] [260895] [INFO] Booting worker with pid: 260895
+[2026-12-09 18:58:38 +0900] [260893] [INFO] Started server process [260893]
+[2026-12-09 18:58:38 +0900] [260893] [INFO] Waiting for application startup.
+[2026-12-09 18:58:38 +0900] [260893] [INFO] Application startup complete.
+[2026-12-09 18:58:38 +0900] [260895] [INFO] Started server process [260895]
+[2026-12-09 18:58:38 +0900] [260895] [INFO] Waiting for application startup.
+[2026-12-09 18:58:38 +0900] [260895] [INFO] Application startup complete.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-12-09 18:59:15 +0900] [260847] [INFO] Handling signal: term
+[2026-12-09 18:59:15 +0900] [260895] [INFO] Shutting down
+[2026-12-09 18:59:15 +0900] [260895] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-09 18:59:15 +0900] [260893] [INFO] Shutting down
+[2026-12-09 18:59:15 +0900] [260893] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-09 18:59:15 +0900] [260895] [INFO] Waiting for application shutdown.
+[2026-12-09 18:59:15 +0900] [260895] [INFO] Application shutdown complete.
+[2026-12-09 18:59:15 +0900] [260895] [INFO] Finished server process [260895]
+[2026-12-09 18:59:15 +0900] [260847] [ERROR] Worker (pid:260895) was sent SIGTERM!
+[2026-12-09 18:59:15 +0900] [260893] [INFO] Waiting for application shutdown.
+[2026-12-09 18:59:15 +0900] [260893] [INFO] Application shutdown complete.
+[2026-12-09 18:59:15 +0900] [260893] [INFO] Finished server process [260893]
+[2026-12-09 18:59:15 +0900] [260847] [ERROR] Worker (pid:260893) was sent SIGTERM!
+[2026-12-09 18:59:15 +0900] [260847] [INFO] Shutting down: Master
+[2026-12-09 18:59:16 +0900] [260985] [INFO] Starting gunicorn 23.0.0
+[2026-12-09 18:59:16 +0900] [260985] [INFO] Listening at: http://0.0.0.0:9900 (260985)
+[2026-12-09 18:59:16 +0900] [260985] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-12-09 18:59:16 +0900] [261031] [INFO] Booting worker with pid: 261031
+[2026-12-09 18:59:16 +0900] [261033] [INFO] Booting worker with pid: 261033
+[2026-12-09 18:59:17 +0900] [261031] [INFO] Started server process [261031]
+[2026-12-09 18:59:17 +0900] [261031] [INFO] Waiting for application startup.
+[2026-12-09 18:59:17 +0900] [261031] [INFO] Application startup complete.
+[2026-12-09 18:59:17 +0900] [261033] [INFO] Started server process [261033]
+[2026-12-09 18:59:17 +0900] [261033] [INFO] Waiting for application startup.
+[2026-12-09 18:59:17 +0900] [261033] [INFO] Application startup complete.

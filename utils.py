@@ -33,7 +33,7 @@ ZEN2HAN_TABLE = str.maketrans(ZEN, HAN)
 
 replace_dict = {
     '.': ' ', '/': ' ',
-    '#': ' syaapu', 'シャープ': ' syaapu',
+    '#': ' syaapu', ' シャープ': ' syaapu',
     'φ': ' phi',
     'No.': ' no',
     '角樽': 'kakutaru', '取っ手': 'totte', '取手': 'totte',
