@@ -141,6 +141,11 @@ async def init_cabinet_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS hidden_items (
+                relative_path TEXT PRIMARY KEY
+            )
+        """)
         async with db.execute("PRAGMA table_info(file_links)") as cursor:
             columns = [row[1] for row in await cursor.fetchall()]
         if "size" not in columns:
@@ -152,8 +157,14 @@ async def init_cabinet_db():
             async for rel_path, uuid_val, size_val in cursor:
                 existing_rows[rel_path] = (uuid_val, size_val)
 
+        existing_hidden = set()
+        async with db.execute("SELECT relative_path FROM hidden_items") as cursor:
+            async for (rel_path,) in cursor:
+                existing_hidden.add(rel_path)
+
         def _scan_all_files():
             disk_files = {}
+            disk_dirs = set()
             stack = [CABINET_DIR]
             while stack:
                 current = stack.pop()
@@ -161,7 +172,9 @@ async def init_cabinet_db():
                     with os.scandir(current) as it:
                         for entry in it:
                             if entry.is_dir(follow_symlinks=False):
-                                stack.append(Path(entry.path))
+                                full_path = Path(entry.path).resolve()
+                                disk_dirs.add(full_path.relative_to(CABINET_DIR).as_posix())
+                                stack.append(full_path)
                             elif entry.is_file(follow_symlinks=False) and not is_temp_file(entry.name):
                                 full_path = Path(entry.path).resolve()
                                 rel = full_path.relative_to(CABINET_DIR).as_posix()
@@ -170,13 +183,18 @@ async def init_cabinet_db():
                                 disk_files[rel] = (full_path, entry.name, stat.st_size, dt_str)
                 except OSError:
                     pass
-            return disk_files
+            return disk_files, disk_dirs
 
-        disk_files = await asyncio.to_thread(_scan_all_files)
+        disk_files, disk_dirs = await asyncio.to_thread(_scan_all_files)
 
         obsolete_paths = [(p,) for p in existing_rows if p not in disk_files]
         if obsolete_paths:
             await db.executemany("DELETE FROM file_links WHERE relative_path = ?", obsolete_paths)
+
+        valid_paths = set(disk_files.keys()) | disk_dirs
+        obsolete_hidden = [(p,) for p in existing_hidden if p not in valid_paths]
+        if obsolete_hidden:
+            await db.executemany("DELETE FROM hidden_items WHERE relative_path = ?", obsolete_hidden)
 
         new_entries = []
         size_updates = []
@@ -217,22 +235,85 @@ def get_secure_path(path: str) -> Path:
         raise HTTPException(status_code=403, detail="Access denied")
     return target_path
 
-async def _get_file_target(uuid: str) -> tuple[Path, str]:
+def to_relative_posix(path: Path) -> str:
+    resolved = path.resolve()
+    if resolved == CABINET_DIR:
+        return ""
+    return resolved.relative_to(CABINET_DIR).as_posix()
+
+def get_path_prefixes(rel_path: str) -> list[str]:
+    cleaned = rel_path.strip("/")
+    if not cleaned:
+        return []
+    parts = cleaned.split("/")
+    return ["/".join(parts[:i + 1]) for i in range(len(parts))]
+
+def is_rel_path_hidden(rel_path: str, hidden_paths: set[str]) -> bool:
+    if not hidden_paths:
+        return False
+    return any(prefix in hidden_paths for prefix in get_path_prefixes(rel_path))
+
+async def get_hidden_paths(db: aiosqlite.Connection | None = None) -> set[str]:
+    if db is not None:
+        async with db.execute("SELECT relative_path FROM hidden_items") as cursor:
+            return {row[0] for row in await cursor.fetchall()}
+    async with aiosqlite.connect(DB_PATH, timeout=30.0) as conn:
+        async with conn.execute("SELECT relative_path FROM hidden_items") as cursor:
+            return {row[0] for row in await cursor.fetchall()}
+
+async def is_path_hidden_in_db(rel_path: str, db: aiosqlite.Connection | None = None) -> bool:
+    prefixes = get_path_prefixes(rel_path)
+    if not prefixes:
+        return False
+    placeholders = ",".join("?" for _ in prefixes)
+    sql = f"SELECT 1 FROM hidden_items WHERE relative_path IN ({placeholders}) LIMIT 1"
+    if db is not None:
+        async with db.execute(sql, prefixes) as cursor:
+            return (await cursor.fetchone()) is not None
+    async with aiosqlite.connect(DB_PATH, timeout=30.0) as conn:
+        async with conn.execute(sql, prefixes) as cursor:
+            return (await cursor.fetchone()) is not None
+
+async def has_hidden_descendant(rel_path: str, db: aiosqlite.Connection | None = None) -> bool:
+    cleaned = rel_path.strip("/")
+    if not cleaned:
+        sql = "SELECT 1 FROM hidden_items LIMIT 1"
+        params = ()
+    else:
+        prefix = f"{cleaned}/"
+        sql = "SELECT 1 FROM hidden_items WHERE SUBSTR(relative_path, 1, ?) = ? LIMIT 1"
+        params = (len(prefix), prefix)
+    if db is not None:
+        async with db.execute(sql, params) as cursor:
+            return (await cursor.fetchone()) is not None
+    async with aiosqlite.connect(DB_PATH, timeout=30.0) as conn:
+        async with conn.execute(sql, params) as cursor:
+            return (await cursor.fetchone()) is not None
+
+async def ensure_not_hidden(rel_path: str, request: Request, db: aiosqlite.Connection | None = None):
+    if get_admin_level(request) == 1:
+        return
+    if await is_path_hidden_in_db(rel_path, db=db):
+        raise HTTPException(status_code=403, detail="Access denied")
+
+async def _get_file_target(uuid: str, request: Request | None = None) -> tuple[Path, str]:
     await ensure_db()
     async with aiosqlite.connect(DB_PATH, timeout=30.0) as db:
         async with db.execute("SELECT relative_path, filename FROM file_links WHERE uuid = ?", (uuid,)) as cursor:
             row = await cursor.fetchone()
-            
-    if not row:
-        raise HTTPException(status_code=404, detail="File link not found")
-        
-    rel_path, filename = row
+        if not row:
+            raise HTTPException(status_code=404, detail="File link not found")
+        rel_path, filename = row
+        if request is not None and get_admin_level(request) != 1:
+            if await is_path_hidden_in_db(rel_path, db=db):
+                raise HTTPException(status_code=403, detail="Access denied")
+
     target = CABINET_DIR / rel_path
-    
+
     exists_and_file = await asyncio.to_thread(lambda: target.exists() and target.is_file())
     if not exists_and_file:
         raise HTTPException(status_code=404, detail="File not found on disk")
-        
+
     return target, filename
 
 def extract_tags_from_file(file_path: Path, filename: str) -> str:
@@ -298,14 +379,20 @@ def extract_tags_from_file(file_path: Path, filename: str) -> str:
 async def list_files(request: Request, path: str = "", query: str = ""):
     await ensure_db()
     await maybe_cleanup_temp_files()
+    admin = get_admin_level(request)
     target_dir = get_secure_path(path)
-    
-    is_valid_dir = await asyncio.to_thread(lambda: target_dir.exists() and target_dir.is_dir())
-    if not is_valid_dir:
-        raise HTTPException(status_code=404, detail="Directory not found")
+    target_rel_path = to_relative_posix(target_dir)
 
     file_info = {}
     async with aiosqlite.connect(DB_PATH, timeout=30.0) as db:
+        hidden_paths = await get_hidden_paths(db=db)
+        if admin != 1 and is_rel_path_hidden(target_rel_path, hidden_paths):
+            raise HTTPException(status_code=403, detail="Access denied")
+
+        is_valid_dir = await asyncio.to_thread(lambda: target_dir.exists() and target_dir.is_dir())
+        if not is_valid_dir:
+            raise HTTPException(status_code=404, detail="Directory not found")
+
         if query:
             sql = "SELECT uuid, relative_path, created_at, tags, size FROM file_links"
             params = ()
@@ -313,8 +400,7 @@ async def list_files(request: Request, path: str = "", query: str = ""):
             sql = "SELECT uuid, relative_path, created_at, tags, size FROM file_links WHERE relative_path NOT LIKE '%/%'"
             params = ()
         else:
-            rel_dir = target_dir.relative_to(CABINET_DIR).as_posix()
-            prefix = f"{rel_dir}/"
+            prefix = f"{target_rel_path}/"
             sql = """
                 SELECT uuid, relative_path, created_at, tags, size
                 FROM file_links
@@ -334,7 +420,7 @@ async def list_files(request: Request, path: str = "", query: str = ""):
 
     missing_db_entries = []
     size_update_entries = []
-    
+
     # 共通化するアイテム処理関数
     def process_item(entry_name: str, entry_path: Path, rel_path: str, is_dir: bool, file_size: int):
         item_tags = []
@@ -344,7 +430,7 @@ async def list_files(request: Request, path: str = "", query: str = ""):
                 item_tags = json.loads(tags_json_str)
             except Exception:
                 pass
-        
+
         ext = entry_name.rsplit('.', 1)[-1].lower() if (not is_dir and '.' in entry_name) else ''
         action_type = "edit" if ext in EDIT_EXTS else ("preview" if ext in PREVIEW_EXTS else None)
 
@@ -354,11 +440,12 @@ async def list_files(request: Request, path: str = "", query: str = ""):
             "size": file_size,
             "path": rel_path,
             "is_protected": is_protected_item(entry_name, is_dir),
+            "is_hidden": rel_path in hidden_paths,
             "tags": item_tags,
             "ext": ext,
             "action_type": action_type,
         }
-        
+
         if not is_dir:
             if rel_path in file_info:
                 item_data["uuid"] = file_info[rel_path]["uuid"]
@@ -377,10 +464,20 @@ async def list_files(request: Request, path: str = "", query: str = ""):
             item_data["created_at"] = ""
             try:
                 with os.scandir(entry_path) as sub_it:
-                    item_data["item_count"] = sum(1 for e in sub_it if not is_temp_file(e.name))
+                    if admin == 1:
+                        item_data["item_count"] = sum(1 for e in sub_it if not is_temp_file(e.name))
+                    else:
+                        count = 0
+                        for e in sub_it:
+                            if is_temp_file(e.name):
+                                continue
+                            child_rel = f"{rel_path}/{e.name}" if rel_path else e.name
+                            if not is_rel_path_hidden(child_rel, hidden_paths):
+                                count += 1
+                        item_data["item_count"] = count
             except OSError:
                 item_data["item_count"] = 0
-                
+
         return item_data
 
     def _scan_items():
@@ -397,9 +494,11 @@ async def list_files(request: Request, path: str = "", query: str = ""):
                                 continue
                             is_dir = entry.is_dir(follow_symlinks=False)
                             full_path = Path(entry.path).resolve()
+                            rel_path = full_path.relative_to(CABINET_DIR).as_posix()
+                            if admin != 1 and is_rel_path_hidden(rel_path, hidden_paths):
+                                continue
                             if is_dir:
                                 stack.append(full_path)
-                            rel_path = full_path.relative_to(CABINET_DIR).as_posix()
                             item_name_lower = entry.name.lower()
                             tags_str_lower = ""
                             if not is_dir and rel_path in file_info:
@@ -408,6 +507,8 @@ async def list_files(request: Request, path: str = "", query: str = ""):
                                     tags_str_lower = " ".join(json.loads(tags_json_str)).lower()
                                 except Exception:
                                     pass
+                            if admin == 1 and rel_path in hidden_paths:
+                                tags_str_lower = f"{tags_str_lower} 非表示".strip()
                             if all(part in item_name_lower or part in tags_str_lower for part in query_parts):
                                 fsize = entry.stat(follow_symlinks=False).st_size if not is_dir else 0
                                 scanned_items.append(process_item(entry.name, full_path, rel_path, is_dir, fsize))
@@ -422,6 +523,8 @@ async def list_files(request: Request, path: str = "", query: str = ""):
                         is_dir = entry.is_dir(follow_symlinks=False)
                         full_path = Path(entry.path).resolve()
                         rel_path = full_path.relative_to(CABINET_DIR).as_posix()
+                        if admin != 1 and is_rel_path_hidden(rel_path, hidden_paths):
+                            continue
                         fsize = entry.stat(follow_symlinks=False).st_size if not is_dir else 0
                         scanned_items.append(process_item(entry.name, full_path, rel_path, is_dir, fsize))
             except OSError:
@@ -430,7 +533,7 @@ async def list_files(request: Request, path: str = "", query: str = ""):
         return scanned_items
 
     items = await asyncio.to_thread(_scan_items)
-        
+
     if missing_db_entries or size_update_entries:
         async with aiosqlite.connect(DB_PATH, timeout=30.0) as db:
             if missing_db_entries:
@@ -443,7 +546,7 @@ async def list_files(request: Request, path: str = "", query: str = ""):
                     UPDATE file_links SET size = ? WHERE uuid = ?
                 """, size_update_entries)
             await db.commit()
-    
+
     parent_path = ""
     if path:
         parent_path = str(Path(path).parent).replace("\\", "/")
@@ -451,7 +554,6 @@ async def list_files(request: Request, path: str = "", query: str = ""):
             parent_path = ""
 
     used_capacity = await get_cabinet_size(CABINET_DIR)
-    admin = get_admin_level(request)
 
     formatted_current_path = path if path.endswith("/") else path + "/"
 
@@ -493,8 +595,9 @@ async def upload_file(
     filename = sanitize_name(filename)
     safe_upload_id = sanitize_name(upload_id)
     target_dir = get_secure_path(path)
-    await asyncio.to_thread(target_dir.mkdir, parents=True, exist_ok=True)
     target_file = target_dir / filename
+    await ensure_not_hidden(to_relative_posix(target_file), request)
+    await asyncio.to_thread(target_dir.mkdir, parents=True, exist_ok=True)
     
     if chunk_index == 0:
         await maybe_cleanup_temp_files()
@@ -555,20 +658,24 @@ async def upload_file(
 
 @router.post("/upload/cancel/")
 async def cancel_upload(
+    request: Request,
     path: str = Form(""),
     filename: str = Form(...),
     upload_id: str = Form(...)
 ):
+    await ensure_db()
     filename = sanitize_name(filename)
     safe_upload_id = sanitize_name(upload_id)
     target_dir = get_secure_path(path)
+    target_file = target_dir / filename
+    await ensure_not_hidden(to_relative_posix(target_file), request)
     temp_file = target_dir / f"{filename}.{safe_upload_id}.tmp"
     await asyncio.to_thread(temp_file.unlink, missing_ok=True)
     return {"status": "success"}
 
 @router.post("/update_file/")
 async def update_file(request: Request, uuid: str = Form(...), file: UploadFile = File(...)):
-    target_file, filename = await _get_file_target(uuid)
+    target_file, filename = await _get_file_target(uuid, request)
     
     if is_protected_item(filename, False):
         if get_admin_level(request) != 1:
@@ -611,9 +718,11 @@ async def create_directory(request: Request, response: Response, path: str = For
             response.set_cookie(key="cabinet_admin", value=target_level, httponly=True)
         return {"status": "success"}
 
+    await ensure_db()
     safe_folder_name = sanitize_name(folder_name)
     target_dir = get_secure_path(path)
     new_dir = target_dir / safe_folder_name
+    await ensure_not_hidden(to_relative_posix(new_dir), request)
     await asyncio.to_thread(new_dir.mkdir, exist_ok=True)
     return {"status": "success"}
 
@@ -625,38 +734,46 @@ async def move_file(
     current_path: str = Form(""),
     target_path: str = Form("")
 ):
-    source_path, db_filename = await _get_file_target(uuid)
+    source_path, db_filename = await _get_file_target(uuid, request)
     filename = sanitize_name(filename)
 
     if is_protected_item(db_filename, False):
         if get_admin_level(request) != 1:
             raise HTTPException(status_code=403, detail="このファイルは保護されているため移動できません")
-    
+
     target_dir = get_secure_path(target_path)
+    destination_path = target_dir / filename
+    await ensure_not_hidden(to_relative_posix(destination_path), request)
+
     is_valid_dir = await asyncio.to_thread(lambda: target_dir.exists() and target_dir.is_dir())
     if not is_valid_dir:
         raise HTTPException(status_code=404, detail="Target directory not found")
-        
-    destination_path = target_dir / filename
-    
+
     if await asyncio.to_thread(destination_path.exists):
         raise HTTPException(status_code=400, detail="同名のファイルが移動先に既に存在します")
-        
+
+    old_rel_path = to_relative_posix(source_path)
+
     try:
         await asyncio.to_thread(shutil.move, str(source_path), str(destination_path))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to move file: {str(e)}")
-        
-    new_rel_path = destination_path.resolve().relative_to(CABINET_DIR).as_posix()
-    
+
+    new_rel_path = to_relative_posix(destination_path)
+
     async with aiosqlite.connect(DB_PATH, timeout=30.0) as db:
         await db.execute("""
             UPDATE file_links
             SET relative_path = ?
             WHERE uuid = ?
         """, (new_rel_path, uuid))
+        if old_rel_path != new_rel_path:
+            await db.execute(
+                "UPDATE OR REPLACE hidden_items SET relative_path = ? WHERE relative_path = ?",
+                (new_rel_path, old_rel_path)
+            )
         await db.commit()
-        
+
     return {"status": "success"}
 
 @router.post("/update_metadata/")
@@ -664,10 +781,17 @@ async def update_metadata(
     request: Request,
     path: str = Form(...),
     new_name: str = Form(...),
-    tags: str = Form("")
+    tags: str = Form(""),
+    is_hidden: str | None = Form(None)
 ):
     await ensure_db()
     target = get_secure_path(path)
+    if target == CABINET_DIR:
+        raise HTTPException(status_code=403, detail="Cannot edit root directory")
+
+    old_rel_path = to_relative_posix(target)
+    await ensure_not_hidden(old_rel_path, request)
+
     if not await asyncio.to_thread(target.exists):
         raise HTTPException(status_code=404, detail="Item not found")
 
@@ -687,8 +811,8 @@ async def update_metadata(
             raise HTTPException(status_code=403, detail="拡張子の変更は管理者のみ可能です")
 
     new_target = target.parent / new_name
-    old_rel_path = target.resolve().relative_to(CABINET_DIR).as_posix()
-    new_rel_path = new_target.resolve().relative_to(CABINET_DIR).as_posix()
+    new_rel_path = to_relative_posix(new_target)
+    await ensure_not_hidden(new_rel_path, request)
 
     if target.name != new_name:
         if await asyncio.to_thread(new_target.exists):
@@ -712,6 +836,15 @@ async def update_metadata(
                     SET relative_path = ? || SUBSTR(relative_path, ?)
                     WHERE SUBSTR(relative_path, 1, ?) = ?
                 """, (new_prefix, len(old_prefix) + 1, len(old_prefix), old_prefix))
+                await db.execute(
+                    "UPDATE OR REPLACE hidden_items SET relative_path = ? WHERE relative_path = ?",
+                    (new_rel_path, old_rel_path)
+                )
+                await db.execute("""
+                    UPDATE OR REPLACE hidden_items
+                    SET relative_path = ? || SUBSTR(relative_path, ?)
+                    WHERE SUBSTR(relative_path, 1, ?) = ?
+                """, (new_prefix, len(old_prefix) + 1, len(old_prefix), old_prefix))
         else:
             # 単一ファイルのパス、ファイル名、タグを更新
             await db.execute("""
@@ -719,6 +852,17 @@ async def update_metadata(
                 SET relative_path = ?, filename = ?, tags = ? 
                 WHERE relative_path = ?
             """, (new_rel_path, new_name, tags_json, old_rel_path))
+            if old_rel_path != new_rel_path:
+                await db.execute(
+                    "UPDATE OR REPLACE hidden_items SET relative_path = ? WHERE relative_path = ?",
+                    (new_rel_path, old_rel_path)
+                )
+        if admin_level == 1 and is_hidden is not None:
+            should_hide = is_hidden.strip().lower() in {"true", "1", "yes", "on"}
+            if should_hide:
+                await db.execute("INSERT OR IGNORE INTO hidden_items (relative_path) VALUES (?)", (new_rel_path,))
+            else:
+                await db.execute("DELETE FROM hidden_items WHERE relative_path = ?", (new_rel_path,))
         await db.commit()
 
     return {"status": "success"}
@@ -727,10 +871,13 @@ async def update_metadata(
 async def delete_item(request: Request, path: str):
     await ensure_db()
     target = get_secure_path(path)
-    
+
     if target == CABINET_DIR:
         raise HTTPException(status_code=403, detail="Cannot delete root directory")
-    
+
+    rel_path = to_relative_posix(target)
+    await ensure_not_hidden(rel_path, request)
+
     if not await asyncio.to_thread(target.exists):
         raise HTTPException(status_code=404, detail="Item not found")
 
@@ -742,6 +889,8 @@ async def delete_item(request: Request, path: str):
         raise HTTPException(status_code=403, detail=f"この{type_str}は保護されています")
 
     if is_dir and admin_level != 1:
+        if await has_hidden_descendant(rel_path):
+            raise HTTPException(status_code=403, detail="非表示アイテムが含まれているため削除できません")
         def check_protected_children():
             stack = [target]
             while stack:
@@ -759,9 +908,7 @@ async def delete_item(request: Request, path: str):
             return False
         if await asyncio.to_thread(check_protected_children):
             raise HTTPException(status_code=403, detail="保護されたアイテムが含まれているため削除できません")
-        
-    rel_path = target.resolve().relative_to(CABINET_DIR).as_posix()
-        
+
     if is_dir:
         await asyncio.to_thread(shutil.rmtree, target)
         prefix = f"{rel_path}/"
@@ -770,18 +917,23 @@ async def delete_item(request: Request, path: str):
                 "DELETE FROM file_links WHERE SUBSTR(relative_path, 1, ?) = ?",
                 (len(prefix), prefix)
             )
+            await db.execute(
+                "DELETE FROM hidden_items WHERE relative_path = ? OR SUBSTR(relative_path, 1, ?) = ?",
+                (rel_path, len(prefix), prefix)
+            )
             await db.commit()
     else:
         await asyncio.to_thread(target.unlink)
         async with aiosqlite.connect(DB_PATH, timeout=30.0) as db:
             await db.execute("DELETE FROM file_links WHERE relative_path = ?", (rel_path,))
+            await db.execute("DELETE FROM hidden_items WHERE relative_path = ?", (rel_path,))
             await db.commit()
-            
+
     return {"status": "success"}
 
 @router.get("/f/{uuid}")
 async def download_file_by_uuid(request: Request, uuid: str, inline: bool = False):
-    target, filename = await _get_file_target(uuid)
+    target, filename = await _get_file_target(uuid, request)
 
     if not inline and is_protected_item(filename, False):
         if get_admin_level(request) < 1:
@@ -799,10 +951,13 @@ async def download_file_by_uuid(request: Request, uuid: str, inline: bool = Fals
 
 @router.get("/f_rel/{uuid}/{filename}")
 async def download_relative_file(request: Request, uuid: str, filename: str):
-    base_file_path, _ = await _get_file_target(uuid)
-    
+    base_file_path, _ = await _get_file_target(uuid, request)
+
     safe_filename = sanitize_name(filename)
     target = base_file_path.parent / safe_filename
+    if not target.resolve().is_relative_to(CABINET_DIR):
+        raise HTTPException(status_code=403, detail="Access denied")
+    await ensure_not_hidden(to_relative_posix(target), request)
 
     exists_and_file = await asyncio.to_thread(lambda: target.exists() and target.is_file())
     if not exists_and_file:
@@ -813,8 +968,8 @@ async def download_relative_file(request: Request, uuid: str, filename: str):
     return FileResponse(target, filename=safe_filename, media_type=media_type)
 
 @router.get("/excel/info/{uuid}")
-async def get_excel_info(uuid: str):
-    target, _ = await _get_file_target(uuid)
+async def get_excel_info(request: Request, uuid: str):
+    target, _ = await _get_file_target(uuid, request)
     try:
         def _read_sheets():
             excel = fastexcel.read_excel(str(target))
@@ -825,8 +980,8 @@ async def get_excel_info(uuid: str):
         raise HTTPException(status_code=500, detail=f"Failed to read Excel info: {str(e)}")
 
 @router.get("/excel/arrow/{uuid}")
-async def get_excel_arrow(uuid: str, sheet: str):
-    target, _ = await _get_file_target(uuid)
+async def get_excel_arrow(request: Request, uuid: str, sheet: str):
+    target, _ = await _get_file_target(uuid, request)
     try:
         def _build_arrow_bytes():
             df = pl.read_excel(target, sheet_name=sheet, engine="calamine")
@@ -849,8 +1004,8 @@ async def get_excel_arrow(uuid: str, sheet: str):
         raise HTTPException(status_code=500, detail=f"Failed to read Excel sheet: {str(e)}")
 
 @router.get("/audio/meta/{uuid}")
-async def get_audio_meta(uuid: str):
-    target, filename = await _get_file_target(uuid)
+async def get_audio_meta(request: Request, uuid: str):
+    target, filename = await _get_file_target(uuid, request)
     
     default_meta = {
         "title": filename,
@@ -917,8 +1072,8 @@ async def get_audio_meta(uuid: str):
         return default_meta
 
 @router.get("/audio/cover/{uuid}")
-async def get_audio_cover(uuid: str):
-    target, _ = await _get_file_target(uuid)
+async def get_audio_cover(request: Request, uuid: str):
+    target, _ = await _get_file_target(uuid, request)
     try:
         def _extract_cover():
             audio = mutagen.File(target)

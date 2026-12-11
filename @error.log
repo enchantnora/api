@@ -7021,3 +7021,34 @@ Could not determine dtype for column 7, falling back to string
 [2026-12-09 19:48:26 +0900] [261318] [INFO] Started server process [261318]
 [2026-12-09 19:48:26 +0900] [261318] [INFO] Waiting for application startup.
 [2026-12-09 19:48:26 +0900] [261318] [INFO] Application startup complete.
+[2026-12-10 18:49:27 +0900] [261318] [WARNING] Invalid HTTP request received.
+[2026-12-10 18:49:36 +0900] [261316] [WARNING] Invalid HTTP request received.
+[2026-12-10 18:50:04 +0900] [261316] [WARNING] Invalid HTTP request received.
+[2026-12-11 19:56:35 +0900] [261318] [WARNING] Invalid HTTP request received.
+[2026-12-11 19:56:40 +0900] [261318] [WARNING] Invalid HTTP request received.
+[2026-12-11 19:56:58 +0900] [261316] [WARNING] Invalid HTTP request received.
+[2026-12-11 21:54:47 +0900] [261270] [INFO] Handling signal: term
+[2026-12-11 21:54:47 +0900] [261316] [INFO] Shutting down
+[2026-12-11 21:54:47 +0900] [261316] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-11 21:54:47 +0900] [261318] [INFO] Shutting down
+[2026-12-11 21:54:47 +0900] [261318] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-11 21:54:47 +0900] [261316] [INFO] Waiting for application shutdown.
+[2026-12-11 21:54:47 +0900] [261316] [INFO] Application shutdown complete.
+[2026-12-11 21:54:47 +0900] [261316] [INFO] Finished server process [261316]
+[2026-12-11 21:54:47 +0900] [261318] [INFO] Waiting for application shutdown.
+[2026-12-11 21:54:47 +0900] [261318] [INFO] Application shutdown complete.
+[2026-12-11 21:54:47 +0900] [261318] [INFO] Finished server process [261318]
+[2026-12-11 21:54:47 +0900] [261270] [ERROR] Worker (pid:261316) was sent SIGTERM!
+[2026-12-11 21:54:47 +0900] [261270] [ERROR] Worker (pid:261318) was sent SIGTERM!
+[2026-12-11 21:54:47 +0900] [261270] [INFO] Shutting down: Master
+[2026-12-11 21:54:48 +0900] [265290] [INFO] Starting gunicorn 23.0.0
+[2026-12-11 21:54:48 +0900] [265290] [INFO] Listening at: http://0.0.0.0:9900 (265290)
+[2026-12-11 21:54:48 +0900] [265290] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-12-11 21:54:48 +0900] [265336] [INFO] Booting worker with pid: 265336
+[2026-12-11 21:54:48 +0900] [265338] [INFO] Booting worker with pid: 265338
+[2026-12-11 21:54:50 +0900] [265336] [INFO] Started server process [265336]
+[2026-12-11 21:54:50 +0900] [265336] [INFO] Waiting for application startup.
+[2026-12-11 21:54:50 +0900] [265336] [INFO] Application startup complete.
+[2026-12-11 21:54:50 +0900] [265338] [INFO] Started server process [265338]
+[2026-12-11 21:54:50 +0900] [265338] [INFO] Waiting for application startup.
+[2026-12-11 21:54:50 +0900] [265338] [INFO] Application startup complete.

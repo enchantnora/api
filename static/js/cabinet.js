@@ -911,8 +911,9 @@ function executeRenamePrompt(li) {
     }
 
     const tags = isFolder ? '' : Array.from(li.querySelectorAll('.item-tags span'))
+        .filter(s => !s.classList.contains('admin-protected-tag') && !s.classList.contains('admin-hidden-tag'))
         .map(s => s.textContent.replace('#', '').trim())
-        .filter(t => t !== '管理者用')
+        .filter(t => t !== '管理者用' && t !== '非表示')
         .join(', ');
 
     currentEditingItem = {
@@ -924,6 +925,9 @@ function executeRenamePrompt(li) {
     const modalTitle = document.getElementById('edit-modal-title');
     if (modalTitle) modalTitle.textContent = fullDisplayName;
 
+    const nameLabel = document.getElementById('edit-name-label');
+    if (nameLabel) nameLabel.textContent = isFolder ? 'フォルダ名' : 'ファイル名';
+
     const nameInput  = document.getElementById('edit-name-input');
     const extDisplay = document.getElementById('edit-ext-display');
 
@@ -933,6 +937,10 @@ function executeRenamePrompt(li) {
 
     document.getElementById('edit-tags-input').value         = tags;
     document.getElementById('edit-tags-group').style.display = isFolder ? 'none' : 'block';
+
+    const hiddenToggle = document.getElementById('edit-hidden-toggle');
+    if (hiddenToggle) hiddenToggle.checked = li.dataset.hidden === 'true';
+
     document.getElementById('edit-modal').style.display      = 'flex';
 
     setTimeout(() => nameInput.focus(), 100);
@@ -951,6 +959,11 @@ async function saveItemChanges() {
     formData.append("path",     currentEditingItem.path);
     formData.append("new_name", finalName);
     formData.append("tags",     tags);
+
+    const hiddenToggle = document.getElementById('edit-hidden-toggle');
+    if (APP.isAdmin && hiddenToggle) {
+        formData.append("is_hidden", hiddenToggle.checked ? "true" : "false");
+    }
 
     try {
         const res = await fetch(`${APP.basePath}/update_metadata/`, { method: "POST", body: formData });

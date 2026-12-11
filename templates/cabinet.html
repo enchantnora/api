@@ -16,6 +16,15 @@
         #title:after { background: linear-gradient(90deg, #fff 0%, rgba(255, 130, 130, 0.8) 30%, rgba(255, 130, 130, 0.1) 100%); }
         .capacity-text { color: #fff; text-shadow: 0 0 3px rgba(255, 130, 130, 0.5); }
         .capacity-bar-fill { background: #ff8282; box-shadow: 0 0 8px #ff8282; }
+        .admin-hidden-tag { color: #e54858; background-color: rgba(255, 130, 130, 0.18); border: 1px solid rgba(255, 130, 130, 0.75); border-radius: 3px; padding: 0 4px; box-shadow: 0 0 6px rgba(255, 130, 130, 0.35); }
+        .hidden-toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding: 10px 12px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 130, 130, 0.55); border-radius: 4px; box-shadow: 0 0 8px rgba(255, 130, 130, 0.18) inset; }
+        .hidden-toggle-row > span { color: #ff8282; font-size: 13px; font-weight: bold; text-shadow: 0 0 6px rgba(255, 130, 130, 0.4); }
+        .toggle-switch { position: relative; display: inline-block; width: 46px; height: 24px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 130, 130, 0.45); border-radius: 24px; transition: 0.2s; }
+        .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 2px; bottom: 2px; background-color: #d0d8e8; border-radius: 50%; transition: 0.2s; }
+        .toggle-switch input:checked + .toggle-slider { background-color: rgba(255, 130, 130, 0.85); border-color: #ff8282; box-shadow: 0 0 10px rgba(255, 130, 130, 0.75); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(22px); background-color: #fff; box-shadow: 0 0 6px #fff; }
         {% elif admin >= 2 %}
         #crown { color: #fff; text-shadow: 0 0 10px #fbc02d; box-shadow: 0px 10px 10px rgba(0, 0, 0, 0.6), 0px -3px 3px rgba(251, 192, 45, 0.3) inset; }
         #title { color: #fff; text-shadow: 0 0 15px #fbc02d; }
@@ -121,12 +130,16 @@
                 {%- for item in items %}
                     {%- if item.is_dir %}
                     {%- set can_del = not item.is_protected or admin == 1 %}
-                    <li class="bulletin_board2 folder none_selection" data-path="{{ item.path }}" data-name="{{ item.name }}" data-is-dir="true" data-item-count="{{ item.item_count }}"{% if not can_del %} data-protected="true"{% endif %}>
+                    <li class="bulletin_board2 folder none_selection" data-path="{{ item.path }}" data-name="{{ item.name }}" data-is-dir="true" data-item-count="{{ item.item_count }}" data-hidden="{{ 'true' if item.is_hidden else 'false' }}"{% if not can_del %} data-protected="true"{% endif %}>
                         <div class="item-icon">📁</div>
                         <div class="item-info">
                             <div class="item-title">{{ item.name }}</div>
                             <div class="item-meta">
                                 <span>Folder{% if item.item_count > 0 %} ({{ item.item_count }} items){% endif %}</span>
+                                {%- if item.is_protected or item.is_hidden %}<span class="item-tags">
+                                    {%- if item.is_protected %}<span class="tag-badge admin-protected-tag">#管理者用</span>{%- endif %}
+                                    {%- if item.is_hidden %}<span class="tag-badge admin-hidden-tag">#非表示</span>{%- endif %}
+                                </span>{%- endif %}
                             </div>
                         </div>
                         <div class="item-actions">
@@ -138,15 +151,16 @@
                     {%- else %}
                     {%- set can_dl = not item.is_protected or admin >= 1 %}
                     {%- set can_del = not item.is_protected or admin == 1 %}
-                    <li class="bulletin_board2 none_selection" data-uuid="{{ item.uuid }}" data-path="{{ item.path }}" data-name="{{ item.name }}" data-size="{{ item.size }}" data-created="{{ item.created_at }}" data-is-dir="false" data-item-count="0" data-can-dl="{{ 'true' if can_dl else 'false' }}"{% if not can_del %} data-protected="true"{% else %} draggable="true"{% endif %}>
+                    <li class="bulletin_board2 none_selection" data-uuid="{{ item.uuid }}" data-path="{{ item.path }}" data-name="{{ item.name }}" data-size="{{ item.size }}" data-created="{{ item.created_at }}" data-is-dir="false" data-item-count="0" data-can-dl="{{ 'true' if can_dl else 'false' }}" data-hidden="{{ 'true' if item.is_hidden else 'false' }}"{% if not can_del %} data-protected="true"{% else %} draggable="true"{% endif %}>
                         <div class="item-icon file-icon" data-filename="{{ item.name }}">📄</div>
                         <div class="item-info">
                             <div class="item-title">{{ item.name }}</div>
                             <div class="item-meta">
                                 <span style="margin-right: 10px;">{{ item.created_at[:10] }}</span>
                                 <span class="file-size" data-size="{{ item.size }}">Size: {{ item.size }} B</span>
-                                {%- if item.tags or item.is_protected %}<span class="item-tags">
+                                {%- if item.tags or item.is_protected or item.is_hidden %}<span class="item-tags">
                                     {%- if item.is_protected %}<span class="tag-badge admin-protected-tag">#管理者用</span>{%- endif %}
+                                    {%- if item.is_hidden %}<span class="tag-badge admin-hidden-tag">#非表示</span>{%- endif %}
                                     {%- if item.tags %}
                                         {%- for tag in item.tags %}<span class="tag-badge">#{{ tag }}</span>{%- endfor %}
                                     {%- endif %}
@@ -209,7 +223,7 @@
                 </div>
                 <div class="modal-body" style="background-color: #131d39; padding: 25px; flex-direction: column; align-items: stretch; justify-content: flex-start;">
                     <div class="edit-input-group">
-                        <label>ファイル名</label>
+                        <label id="edit-name-label">ファイル名</label>
                         <div style="display: flex; align-items: center; background: rgba(0, 0, 0, 0.5); border: 1px solid #80e5d8; border-radius: 4px; {% if admin != 1 %}padding-right: 10px;{% endif %}">
                             <input type="text" id="edit-name-input" style="border: none; background: transparent; flex: 1; outline: none;">
                             <span id="edit-ext-display" style="color: #666; font-family: monospace; font-size: 16px; user-select: none; pointer-events: none;"></span>
@@ -219,6 +233,15 @@
                         <label>タグ (カンマ区切り)</label>
                         <input type="text" id="edit-tags-input" placeholder="例: 名前, 場所, 品番">
                     </div>
+                    {% if admin == 1 %}
+                    <div class="hidden-toggle-row">
+                        <span>非表示</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="edit-hidden-toggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    {% endif %}
                     <div style="display: flex; gap: 15px; margin-top: 10px;">
                         <button class="cli" style="flex: 1; height: 45px;" onclick="saveItemChanges()">保存</button>
                         <button class="cli danger" style="flex: 1; height: 45px;" onclick="closeEditModal()">キャンセル</button>
