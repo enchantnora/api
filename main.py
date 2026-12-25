@@ -191,7 +191,7 @@ async def index(request: Request, db: aiosqlite.Connection = Depends(get_db)):
 RAW_KEY_SPLIT_PATTERN = re.compile(r'[\s./／]+')
 
 SEARCH_SYMBOL_GROUPS = (
-    (('#', '＃', 'シャープ', 'しゃーぷ'), '#', ('#', '＃'), ('しゃーぷ', 'シャープ', 'shaapu', 'syaapu', 'shapu', 'syapu')),
+    (('#', '＃', '♯', 'シャープ', 'しゃーぷ'), '#', ('#', '＃', '♯'), ('しゃーぷ', 'シャープ', 'shaapu', 'syaapu', 'shapu', 'syapu')),
     (('φ', 'Φ', 'ϕ'), 'φ', ('φ', 'Φ', 'ϕ'), ()),
     (('(', '（'), '(', ('(', '（'), ()),
     ((')', '）'), ')', (')', '）'), ()),

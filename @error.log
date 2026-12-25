@@ -7052,3 +7052,102 @@ Could not determine dtype for column 7, falling back to string
 [2026-12-11 21:54:50 +0900] [265338] [INFO] Started server process [265338]
 [2026-12-11 21:54:50 +0900] [265338] [INFO] Waiting for application startup.
 [2026-12-11 21:54:50 +0900] [265338] [INFO] Application startup complete.
+[2026-12-12 01:42:56 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 20:48:40 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 20:48:49 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 20:49:01 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 23:10:31 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 23:10:43 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 23:10:44 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-12 23:10:57 +0900] [265338] [WARNING] Invalid HTTP request received.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-12-13 22:07:34 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-13 22:07:37 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-13 22:07:45 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-13 23:56:38 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-13 23:56:44 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-13 23:57:13 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 00:53:10 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-15 00:53:19 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-15 00:53:34 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 02:12:32 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:23:07 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:23:08 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:40:01 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:40:12 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:40:13 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-15 05:40:16 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-16 05:57:01 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-16 05:57:08 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-16 05:57:13 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-16 23:50:18 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-16 23:50:26 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-16 23:50:28 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-16 23:50:32 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-18 00:50:10 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-18 00:50:14 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-18 00:50:39 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-19 01:50:15 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-19 01:50:20 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-19 01:50:25 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-19 02:47:50 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-19 04:37:04 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-19 04:37:11 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-19 04:37:12 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-19 04:37:17 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-20 04:51:04 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-20 04:51:07 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-20 04:51:11 +0900] [265338] [WARNING] Invalid HTTP request received.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-12-20 23:29:27 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-20 23:29:34 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-20 23:29:34 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-20 23:29:38 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-21 22:40:42 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-21 23:50:05 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-21 23:50:16 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-21 23:50:26 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:15:54 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:16:01 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:16:04 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:16:07 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:53:47 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-23 00:54:28 +0900] [265338] [WARNING] Invalid HTTP request received.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-12-24 01:45:28 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-24 01:45:32 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-24 01:45:39 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-24 17:37:49 +0900] [265336] [WARNING] Invalid HTTP request received.
+[2026-12-24 17:37:57 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-24 17:38:00 +0900] [265338] [WARNING] Invalid HTTP request received.
+[2026-12-24 17:38:04 +0900] [265336] [WARNING] Invalid HTTP request received.
+Could not determine dtype for column 16, falling back to string
+Could not determine dtype for column 7, falling back to string
+[2026-12-25 17:52:12 +0900] [265290] [INFO] Handling signal: term
+[2026-12-25 17:52:12 +0900] [265338] [INFO] Shutting down
+[2026-12-25 17:52:12 +0900] [265338] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-25 17:52:12 +0900] [265336] [INFO] Shutting down
+[2026-12-25 17:52:12 +0900] [265336] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-25 17:52:12 +0900] [265338] [INFO] Waiting for application shutdown.
+[2026-12-25 17:52:12 +0900] [265338] [INFO] Application shutdown complete.
+[2026-12-25 17:52:12 +0900] [265338] [INFO] Finished server process [265338]
+[2026-12-25 17:52:12 +0900] [265290] [ERROR] Worker (pid:265338) was sent SIGTERM!
+[2026-12-25 17:52:12 +0900] [265336] [INFO] Waiting for application shutdown.
+[2026-12-25 17:52:12 +0900] [265336] [INFO] Application shutdown complete.
+[2026-12-25 17:52:12 +0900] [265336] [INFO] Finished server process [265336]
+[2026-12-25 17:52:12 +0900] [265290] [ERROR] Worker (pid:265336) was sent SIGTERM!
+[2026-12-25 17:52:12 +0900] [265290] [INFO] Shutting down: Master
+[2026-12-25 17:52:13 +0900] [290533] [INFO] Starting gunicorn 23.0.0
+[2026-12-25 17:52:13 +0900] [290533] [INFO] Listening at: http://0.0.0.0:9900 (290533)
+[2026-12-25 17:52:13 +0900] [290533] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-12-25 17:52:13 +0900] [290579] [INFO] Booting worker with pid: 290579
+[2026-12-25 17:52:13 +0900] [290581] [INFO] Booting worker with pid: 290581
+[2026-12-25 17:52:14 +0900] [290579] [INFO] Started server process [290579]
+[2026-12-25 17:52:14 +0900] [290579] [INFO] Waiting for application startup.
+[2026-12-25 17:52:14 +0900] [290579] [INFO] Application startup complete.
+[2026-12-25 17:52:14 +0900] [290581] [INFO] Started server process [290581]
+[2026-12-25 17:52:14 +0900] [290581] [INFO] Waiting for application startup.
+[2026-12-25 17:52:14 +0900] [290581] [INFO] Application startup complete.
