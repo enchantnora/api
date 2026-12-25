@@ -93,7 +93,8 @@ BLOCKED_USER_AGENTS = (
     "https://qwen.alibaba.com",
     "https://zhipuai.cn",
     "https://brave.com",
-    "https://you.com"
+    "https://you.com",
+    "https://internetdata.io"
 )
 
 def write_log(message: str):

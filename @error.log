@@ -7151,3 +7151,31 @@ Could not determine dtype for column 7, falling back to string
 [2026-12-25 17:52:14 +0900] [290581] [INFO] Started server process [290581]
 [2026-12-25 17:52:14 +0900] [290581] [INFO] Waiting for application startup.
 [2026-12-25 17:52:14 +0900] [290581] [INFO] Application startup complete.
+[2026-12-25 17:53:43 +0900] [290581] [WARNING] Invalid HTTP request received.
+[2026-12-25 17:53:49 +0900] [290581] [WARNING] Invalid HTTP request received.
+[2026-12-25 17:54:01 +0900] [290581] [WARNING] Invalid HTTP request received.
+[2026-12-25 18:00:38 +0900] [290533] [INFO] Handling signal: term
+[2026-12-25 18:00:38 +0900] [290581] [INFO] Shutting down
+[2026-12-25 18:00:38 +0900] [290581] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-25 18:00:38 +0900] [290579] [INFO] Shutting down
+[2026-12-25 18:00:38 +0900] [290579] [INFO] Error while closing socket [Errno 9] Bad file descriptor
+[2026-12-25 18:00:38 +0900] [290581] [INFO] Waiting for application shutdown.
+[2026-12-25 18:00:38 +0900] [290579] [INFO] Waiting for application shutdown.
+[2026-12-25 18:00:38 +0900] [290581] [INFO] Application shutdown complete.
+[2026-12-25 18:00:38 +0900] [290581] [INFO] Finished server process [290581]
+[2026-12-25 18:00:38 +0900] [290579] [INFO] Application shutdown complete.
+[2026-12-25 18:00:38 +0900] [290579] [INFO] Finished server process [290579]
+[2026-12-25 18:00:38 +0900] [290533] [ERROR] Worker (pid:290581) was sent SIGTERM!
+[2026-12-25 18:00:38 +0900] [290533] [ERROR] Worker (pid:290579) was sent SIGTERM!
+[2026-12-25 18:00:38 +0900] [290533] [INFO] Shutting down: Master
+[2026-12-25 18:00:39 +0900] [290751] [INFO] Starting gunicorn 23.0.0
+[2026-12-25 18:00:39 +0900] [290751] [INFO] Listening at: http://0.0.0.0:9900 (290751)
+[2026-12-25 18:00:39 +0900] [290751] [INFO] Using worker: uvicorn.workers.UvicornWorker
+[2026-12-25 18:00:39 +0900] [290797] [INFO] Booting worker with pid: 290797
+[2026-12-25 18:00:39 +0900] [290799] [INFO] Booting worker with pid: 290799
+[2026-12-25 18:00:40 +0900] [290797] [INFO] Started server process [290797]
+[2026-12-25 18:00:40 +0900] [290797] [INFO] Waiting for application startup.
+[2026-12-25 18:00:40 +0900] [290797] [INFO] Application startup complete.
+[2026-12-25 18:00:40 +0900] [290799] [INFO] Started server process [290799]
+[2026-12-25 18:00:40 +0900] [290799] [INFO] Waiting for application startup.
+[2026-12-25 18:00:40 +0900] [290799] [INFO] Application startup complete.
